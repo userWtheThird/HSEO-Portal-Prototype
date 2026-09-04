@@ -49,11 +49,11 @@ export function MonthlyView(p: MonthlyProps) {
       <MSection title="🛢 Waste" defaultOpen>
         <div className="grid gap-3 lg:grid-cols-2">
           <div className="grid gap-2 content-start">
-            <SectionTitle>Collected — {col.monthRows.length} container{col.monthRows.length === 1 ? '' : 's'}, {fmtUCi(col.totUCi)} µCi ({(col.totUCi * UCII_TO_MBQ).toFixed(3)} MBq)</SectionTitle>
+            <SectionTitle>Collected — {col.monthRows.length} container{col.monthRows.length === 1 ? '' : 's'}, {fmtUCi(col.totUCi)} microCi ({(col.totUCi * UCII_TO_MBQ).toFixed(3)} MBq)</SectionTitle>
             {col.isoKeys.length === 0 ? <Note>No collections this month.</Note> : (
               <div className={tblWrap}>
                 <table className={tbl}>
-                  <thead><tr><th className={th}>Isotope</th><th className={th}>Containers</th><th className={th}>Activity (µCi)</th><th className={th}>MBq</th></tr></thead>
+                  <thead><tr><th className={th}>Isotope</th><th className={th}>Containers</th><th className={th}>Activity (microCi)</th><th className={th}>MBq</th></tr></thead>
                   <tbody>
                     {col.isoKeys.map(k => (
                       <tr key={k}><td className={td + ' ' + mono}>{k}</td><td className={td}>{col.byIso[k].containers}</td><td className={td + ' ' + mono}>{fmtUCi(col.byIso[k].uci)}</td><td className={td + ' ' + mono}>{(col.byIso[k].uci * UCII_TO_MBQ).toFixed(3)}</td></tr>
@@ -64,11 +64,11 @@ export function MonthlyView(p: MonthlyProps) {
             )}
           </div>
           <div className="grid gap-2 content-start">
-            <SectionTitle>Disposed — {dis.monthRows.length} container{dis.monthRows.length === 1 ? '' : 's'}, {fmtUCi(dis.totUCi)} µCi ({(dis.totUCi * UCII_TO_MBQ).toFixed(3)} MBq)</SectionTitle>
+            <SectionTitle>Disposed — {dis.monthRows.length} container{dis.monthRows.length === 1 ? '' : 's'}, {fmtUCi(dis.totUCi)} microCi ({(dis.totUCi * UCII_TO_MBQ).toFixed(3)} MBq)</SectionTitle>
             {dis.isoKeys.length === 0 ? <Note>No disposals this month.</Note> : (
               <div className={tblWrap}>
                 <table className={tbl}>
-                  <thead><tr><th className={th}>Isotope</th><th className={th}>Containers</th><th className={th}>Activity (µCi)</th><th className={th}>MBq</th></tr></thead>
+                  <thead><tr><th className={th}>Isotope</th><th className={th}>Containers</th><th className={th}>Activity (microCi)</th><th className={th}>MBq</th></tr></thead>
                   <tbody>
                     {dis.isoKeys.map(k => (
                       <tr key={k}><td className={td + ' ' + mono}>{k}</td><td className={td}>{dis.byIso[k].containers}</td><td className={td + ' ' + mono}>{fmtUCi(dis.byIso[k].uci)}</td><td className={td + ' ' + mono}>{(dis.byIso[k].uci * UCII_TO_MBQ).toFixed(3)}</td></tr>
@@ -116,6 +116,18 @@ export function MonthlyView(p: MonthlyProps) {
           <Chip n={tests.swPos} label="Swipe positives" hot={tests.swPos > 0} />
           <Chip n={tests.swAdal} label="Above ADAL" hot={tests.swAdal > 0} />
         </div>
+        {tests.swAdal > 0 && (
+          <div className="bg-red-950/40 border border-red-800/60 rounded px-3 py-2.5 text-[11px] text-red-200 leading-relaxed">
+            <span className="font-semibold text-red-300">ADAL Brief — </span>
+            {tests.swAdal} swipe sample{tests.swAdal === 1 ? '' : 's'} exceeded the Administrative Decontamination Action Level (200 dpm/100 cm²) in {month}:
+            <ul className="list-disc ml-4 mt-1 space-y-0.5">
+              {tests.flags.filter(f => f.result === 'Above ADAL').map((f, i) => (
+                <li key={i}><span className="font-semibold text-slate-100">{f.item}</span> ({f.dept}) on {fmtDate(f.date)}{f.followUp ? ' — ' + f.followUp : ''}</li>
+              ))}
+            </ul>
+            <span className="text-red-300/80 mt-1 block">ADAL reports have been issued to the respective users. Cleanup and re-survey are required.</span>
+          </div>
+        )}
         {tests.flags.length === 0 ? <Note>No positive or above-ADAL results this month.</Note> : (
           <div className={tblWrap}>
             <table className={tbl}>

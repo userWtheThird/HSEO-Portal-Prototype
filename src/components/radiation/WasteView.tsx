@@ -1,16 +1,16 @@
 // Ionizing Radiation Safety Program — Waste Tracking tab
-// Collected containers, disposal records (standardized PDF), all-time summary, annual report.
+// Collected containers, disposal records (standardized PDF), waste summary with date-range filter.
 
 import React, { useMemo, useState } from 'react';
 import type { WasteContainer, IrpRua } from '../../types';
 import { Card, SectionTitle, Note, Empty, Badge, BtnPrimary, BtnOutline, IconBtn, tblWrap, tbl, th, td, mono, inpCls, selCls } from './ui';
 import {
   fmtDate, fmtUCi, currentActivityUCi, activityAtUCi, disposalInstances, recordNoOf,
-  exportDisposalPDF, downloadCSV, annualWasteData, printAnnualWaste, type DisposalInstance
+  exportDisposalPDF, downloadCSV, type DisposalInstance
 } from './utils';
 import { UCII_TO_MBQ, WASTE_CLASSES } from './constants';
 
-export type WasteSub = 'collected' | 'disposed' | 'summary' | 'annual';
+export type WasteSub = 'collected' | 'disposed' | 'summary';
 
 export interface WasteProps {
   waste: WasteContainer[];
@@ -30,7 +30,7 @@ export function WasteView(p: WasteProps) {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap gap-1.5">
-        {([['collected', '🛢 In Storage'], ['disposed', '📤 Disposal Records'], ['summary', 'Σ All-time Summary'], ['annual', '📅 Annual Report']] as [WasteSub, string][]).map(([k, label]) => (
+        {([['collected', '🛢 In Storage'], ['disposed', '📤 Disposal Records'], ['summary', '📊 Waste Summary']] as [WasteSub, string][]).map(([k, label]) => (
           <button key={k} onClick={() => p.onSub(k)}
             className={`text-xs font-bold px-3 py-1.5 rounded-md border transition-colors ${sub === k ? 'bg-amber-700/20 border-amber-600/50 text-amber-400' : 'border-slate-800 text-slate-400 hover:border-slate-600'}`}>
             {label}
@@ -40,7 +40,6 @@ export function WasteView(p: WasteProps) {
       {sub === 'collected' && <CollectedView {...p} />}
       {sub === 'disposed' && <DisposedView waste={p.waste} />}
       {sub === 'summary' && <SummaryView waste={p.waste} />}
-      {sub === 'annual' && <AnnualView waste={p.waste} />}
     </div>
   );
 }
@@ -55,7 +54,7 @@ function CollectedView(p: WasteProps) {
     .sort((a, b) => (b.collectedDate + b.tagNo).localeCompare(a.collectedDate + a.tagNo)), [p.waste, q, cls]);
 
   const exportCsv = () => downloadCSV('waste_in_storage.csv', [
-    ['Tag', 'Class', 'Form', 'Isotope', 'Est. Activity (µCi)', 'Current Activity (µCi)', 'Department', 'Space ID', 'Collected', 'Collected By', 'Notes'],
+    ['Tag', 'Class', 'Form', 'Isotope', 'Est. Activity (microCi)', 'Current Activity (microCi)', 'Department', 'Space ID', 'Collected', 'Collected By', 'Notes'],
     ...collected.map(w => [w.tagNo, w.wasteClass, w.form, w.isotope, w.activityUCi, currentActivityUCi(w).toFixed(3), w.department, w.spaceID, w.collectedDate, w.collectedBy, w.notes])
   ]);
 
@@ -87,8 +86,8 @@ function CollectedView(p: WasteProps) {
                     <td className={td}>{classBadge(w.wasteClass)}</td>
                     <td className={td}>{w.form}</td>
                     <td className={td + ' ' + mono}>{w.isotope}</td>
-                    <td className={td + ' ' + mono}>{fmtUCi(w.activityUCi)} µCi</td>
-                    <td className={td + ' ' + mono + ' text-cyan-400'}>{fmtUCi(cur)} µCi</td>
+                    <td className={td + ' ' + mono}>{fmtUCi(w.activityUCi)} microCi</td>
+                    <td className={td + ' ' + mono + ' text-cyan-400'}>{fmtUCi(cur)} microCi</td>
                     <td className={td}>{w.department}</td>
                     <td className={td}>{w.spaceID}</td>
                     <td className={td}><div>{fmtDate(w.collectedDate)}</div><div className="text-[10px] text-slate-500">{w.collectedBy || '—'}{w.notes ? ' · ' + w.notes : ''}</div></td>
@@ -132,7 +131,7 @@ function DisposedView({ waste }: { waste: WasteContainer[] }) {
                       <td className={td}>{i.disposedBy || '—'}</td>
                       <td className={td}>{i.disposalMethod || '—'}</td>
                       <td className={td}>{i.containers.length}</td>
-                      <td className={td + ' ' + mono}>{fmtUCi(tot)} µCi · {(tot * UCII_TO_MBQ).toFixed(3)} MBq</td>
+                      <td className={td + ' ' + mono}>{fmtUCi(tot)} microCi · {(tot * UCII_TO_MBQ).toFixed(3)} MBq</td>
                       <td className={td + ' text-right'}><BtnOutline onClick={() => exportDisposalPDF(i)}>🖨 PDF</BtnOutline></td>
                     </tr>
                   );
@@ -158,7 +157,7 @@ function DisposedView({ waste }: { waste: WasteContainer[] }) {
                     <td className={td + ' ' + mono}>{w.tagNo}</td>
                     <td className={td}>{classBadge(w.wasteClass)}</td>
                     <td className={td + ' ' + mono}>{w.isotope}</td>
-                    <td className={td + ' ' + mono}>{fmtUCi(activityAtUCi(w, w.disposedDate || ''))} µCi</td>
+                    <td className={td + ' ' + mono}>{fmtUCi(activityAtUCi(w, w.disposedDate || ''))} microCi</td>
                     <td className={td}>{w.department}</td>
                     <td className={td}>{w.spaceID}</td>
                     <td className={td}><div>{fmtDate(w.disposedDate)}</div><div className="text-[10px] text-slate-500">{w.disposalMethod || '—'}{w.disposalNotes ? ' · ' + w.disposalNotes : ''}</div></td>
@@ -174,94 +173,120 @@ function DisposedView({ waste }: { waste: WasteContainer[] }) {
 }
 
 function SummaryView({ waste }: { waste: WasteContainer[] }) {
-  const byIso: Record<string, { inN: number; inU: number; outN: number; outU: number; storeN: number }> = {};
-  waste.forEach(w => {
-    const iso = w.isotope || '—';
-    byIso[iso] = byIso[iso] || { inN: 0, inU: 0, outN: 0, outU: 0, storeN: 0 };
-    byIso[iso].inN++; byIso[iso].inU += w.activityUCi || 0;
-    if (w.status === 'disposed') { byIso[iso].outN++; byIso[iso].outU += w.activityUCi || 0; }
-    else byIso[iso].storeN++;
-  });
-  const keys = Object.keys(byIso).sort((a, b) => byIso[b].inU - byIso[a].inU);
-  return (
-    <Card className="p-4 grid gap-3">
-      <SectionTitle>All-time Waste Balance by Isotope</SectionTitle>
-      {keys.length === 0 ? <Empty icon="🛢">No waste recorded.</Empty> : (
-        <div className={tblWrap}>
-          <table className={tbl}>
-            <thead><tr>
-              <th className={th}>Isotope</th><th className={th}>Collected</th><th className={th}>Collected (µCi)</th>
-              <th className={th}>Disposed</th><th className={th}>Disposed (µCi)</th><th className={th}>In Storage</th><th className={th}>Remaining (MBq)</th>
-            </tr></thead>
-            <tbody>
-              {keys.map(k => {
-                const r = byIso[k];
-                const remainU = r.inU - r.outU;
-                return (
-                  <tr key={k}>
-                    <td className={td + ' ' + mono + ' font-semibold text-slate-100'}>{k}</td>
-                    <td className={td}>{r.inN}</td>
-                    <td className={td + ' ' + mono}>{fmtUCi(r.inU)}</td>
-                    <td className={td}>{r.outN}</td>
-                    <td className={td + ' ' + mono}>{fmtUCi(r.outU)}</td>
-                    <td className={td}>{r.storeN}</td>
-                    <td className={td + ' ' + mono + ' text-amber-400'}>{(remainU * UCII_TO_MBQ).toFixed(3)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <Note>Activities are the values estimated at collection — decay correction applies to current storage activity in the In Storage list.</Note>
-    </Card>
-  );
-}
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
 
-function AnnualView({ waste }: { waste: WasteContainer[] }) {
-  const thisYear = new Date().getFullYear();
-  const [y, setY] = useState(thisYear);
-  const years = [...new Set([...waste.map(w => (w.collectedDate || '').slice(0, 4)).filter(Boolean).map(Number), thisYear])].sort().reverse();
-  const d = annualWasteData(waste, y);
+  // Compute per-isotope summary with date-range filtering
+  const { keys, byIso, tot } = useMemo(() => {
+    const map: Record<string, { cn: number; cu: number; dn: number; du: number; sn: number }> = {};
+    waste.forEach(w => {
+      const iso = w.isotope || '—';
+      map[iso] = map[iso] || { cn: 0, cu: 0, dn: 0, du: 0, sn: 0 };
+      const collected = !dateFrom || w.collectedDate >= dateFrom;
+      const collectedBefore = !dateTo || w.collectedDate <= dateTo;
+      if (collected && collectedBefore) {
+        map[iso].cn++;
+        map[iso].cu += w.activityUCi || 0;
+      }
+      if (w.status === 'disposed') {
+        const disposed = !dateFrom || (w.disposedDate || '') >= dateFrom;
+        const disposedBefore = !dateTo || (w.disposedDate || '') <= dateTo;
+        if (disposed && disposedBefore) {
+          map[iso].dn++;
+          map[iso].du += w.activityUCi || 0;
+        }
+      }
+      // Still in storage: collected within range AND not disposed
+      if (w.status !== 'disposed' && collected && collectedBefore) map[iso].sn++;
+    });
+    const ks = Object.keys(map).sort((a, b) => map[b].cu - map[a].cu);
+    const total = ks.reduce((t, k) => ({ cn: t.cn + map[k].cn, cu: t.cu + map[k].cu, dn: t.dn + map[k].dn, du: t.du + map[k].du, sn: t.sn + map[k].sn }), { cn: 0, cu: 0, dn: 0, du: 0, sn: 0 });
+    return { keys: ks, byIso: map, tot: total };
+  }, [waste, dateFrom, dateTo]);
+
+  const rangeLabel = dateFrom && dateTo
+    ? fmtDate(dateFrom) + ' — ' + fmtDate(dateTo)
+    : dateFrom ? 'From ' + fmtDate(dateFrom)
+    : dateTo ? 'Up to ' + fmtDate(dateTo)
+    : 'All time';
+
+  const preset = (from: string, to: string) => { setDateFrom(from); setDateTo(to); };
+  const thisYear = String(new Date().getFullYear());
+  const lastYear = String(new Date().getFullYear() - 1);
+
   return (
     <div className="grid gap-3">
-      <div className="flex items-center gap-2">
-        <select className={selCls + ' max-w-[110px]'} value={y} onChange={e => setY(Number(e.target.value))}>{years.map(x => <option key={x}>{x}</option>)}</select>
-        <div className="flex-1" />
-        <BtnOutline onClick={() => printAnnualWaste(waste, y)}>🖨 Print / PDF</BtnOutline>
-      </div>
       <Card className="p-4 grid gap-3">
-        <SectionTitle>Annual Waste Summary — {y}</SectionTitle>
-        {d.keys.length === 0 ? <Empty icon="📅">No waste activity recorded in {y}.</Empty> : (
+        <div className="flex flex-wrap items-center gap-3">
+          <SectionTitle>Waste Summary</SectionTitle>
+          <span className="text-[11px] text-slate-500 ml-auto">{rangeLabel}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <label className="text-[11px] font-bold text-slate-400">From</label>
+            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
+              className={inpCls + ' !py-1 !text-xs max-w-[150px]'} />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <label className="text-[11px] font-bold text-slate-400">To</label>
+            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
+              className={inpCls + ' !py-1 !text-xs max-w-[150px]'} />
+          </div>
+          <div className="flex-1" />
+          <div className="flex gap-1">
+            {([
+              ['All Time', '', ''],
+              ['This Year', thisYear + '-01-01', thisYear + '-12-31'],
+              ['Last Year', lastYear + '-01-01', lastYear + '-12-31']
+            ] as [string, string, string][]).map(([label, f, t]) => (
+              <button key={label} onClick={() => preset(f, t)}
+                className={`text-[11px] font-bold px-2.5 py-1 rounded-md border transition-colors ${
+                  dateFrom === f && dateTo === t
+                    ? 'bg-amber-700/20 border-amber-600/50 text-amber-400'
+                    : 'border-slate-800 text-slate-400 hover:border-slate-600'
+                }`}>{label}</button>
+            ))}
+          </div>
+        </div>
+        {keys.length === 0 ? <Empty icon="📊">No waste activity in the selected period.</Empty> : (
           <div className={tblWrap}>
             <table className={tbl}>
               <thead><tr>
-                <th className={th}>Isotope</th><th className={th}>Collected (containers)</th><th className={th}>Collected (µCi)</th>
-                <th className={th}>Disposed (containers)</th><th className={th}>Disposed (µCi)</th><th className={th}>Still in Storage</th>
+                <th className={th}>Isotope</th>
+                <th className={th}>Collected</th><th className={th}>Collected (microCi)</th>
+                <th className={th}>Disposed</th><th className={th}>Disposed (microCi)</th>
+                <th className={th}>Still in Storage</th><th className={th}>Remaining (MBq)</th>
               </tr></thead>
               <tbody>
-                {d.keys.map(k => {
-                  const r = d.byIso[k];
+                {keys.map(k => {
+                  const r = byIso[k];
+                  const remainU = r.cu - r.du;
                   return (
                     <tr key={k}>
                       <td className={td + ' ' + mono + ' font-semibold text-slate-100'}>{k}</td>
-                      <td className={td}>{r.cn}</td><td className={td + ' ' + mono}>{fmtUCi(r.cu)}</td>
-                      <td className={td}>{r.dn}</td><td className={td + ' ' + mono}>{fmtUCi(r.du)}</td>
-                      <td className={td}>{r.sn}</td>
+                      <td className={td}>{r.cn}</td>
+                      <td className={td + ' ' + mono}>{fmtUCi(r.cu)}</td>
+                      <td className={td}>{r.dn}</td>
+                      <td className={td + ' ' + mono}>{fmtUCi(r.du)}</td>
+                      <td className={td + ' ' + mono + (r.sn > 0 ? ' text-amber-400 font-semibold' : '')}>{r.sn}</td>
+                      <td className={td + ' ' + mono}>{(remainU * UCII_TO_MBQ).toFixed(3)}</td>
                     </tr>
                   );
                 })}
                 <tr>
                   <td className={td + ' font-bold text-slate-100'}>Total</td>
-                  <td className={td + ' font-bold text-slate-100'}>{d.tot.cn}</td><td className={td + ' ' + mono + ' font-bold text-slate-100'}>{fmtUCi(d.tot.cu)}</td>
-                  <td className={td + ' font-bold text-slate-100'}>{d.tot.dn}</td><td className={td + ' ' + mono + ' font-bold text-slate-100'}>{fmtUCi(d.tot.du)}</td>
-                  <td className={td + ' font-bold text-slate-100'}>{d.tot.sn}</td>
+                  <td className={td + ' font-bold text-slate-100'}>{tot.cn}</td>
+                  <td className={td + ' ' + mono + ' font-bold text-slate-100'}>{fmtUCi(tot.cu)}</td>
+                  <td className={td + ' font-bold text-slate-100'}>{tot.dn}</td>
+                  <td className={td + ' ' + mono + ' font-bold text-slate-100'}>{fmtUCi(tot.du)}</td>
+                  <td className={td + ' font-bold text-slate-100'}>{tot.sn}</td>
+                  <td className={td + ' ' + mono + ' font-bold text-slate-100'}>{((tot.cu - tot.du) * UCII_TO_MBQ).toFixed(3)}</td>
                 </tr>
               </tbody>
             </table>
           </div>
         )}
-        <Note>Annual waste summary prepared for licence renewal.</Note>
+        <Note>Collected and disposed counts are filtered by the selected date range. "Still in Storage" shows containers collected within the range that have not yet been disposed. "Remaining" = collected − disposed activity.</Note>
       </Card>
     </div>
   );

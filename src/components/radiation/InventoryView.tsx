@@ -3,7 +3,7 @@
 // quarterly report and location × isotope summary for unsealed sources.
 
 import React, { useMemo, useState } from 'react';
-import type { RadiationSource, IrpRua } from '../../types';
+import type { RadiationSource, IrpRua, SwipeTestRecord } from '../../types';
 import {
   Card, SectionTitle, Note, Empty, Badge, KV, HistoryList,
   BtnPrimary, BtnOutline, BtnGreen, IconBtn,
@@ -11,14 +11,41 @@ import {
 } from './ui';
 import {
   daysUntil, fmtDate, iaStage, STAGE_LABEL, STAGE_BADGE, checkStatus, computeLicenceState,
-  swipeRuaState, parseActivityToUCi, fmtUCi, leakEntryText, swipeEntryText,
+  swipeRuaState, parseActivityToUCi, fmtUCi, leakEntryText, swipeEntryText, stripHtmlTags,
   quarterlyData, unsealedSummaryData, downloadCSV, printQuarterly, printUnsealedSummary,
   isoEntries
 } from './utils';
-import { CHECK_INTERVAL_DAYS, UCII_TO_MBQ } from './constants';
+import { CHECK_INTERVAL_DAYS, UCII_TO_MBQ, LICENCE_ALERT_MONTHS } from './constants';
+import type { AlertFilter } from './RadiationModule';
 
 export type InvSub = 'sealed' | 'unsealed' | 'apparatus';
 export type UnsealedSub = 'list' | 'quarterly' | 'summary';
+
+// Reminder-strip predicates, mirrored in RadiationModule stats so chip counts match the filtered rows
+export function alertMatchSource(s: RadiationSource, alert: AlertFilter): boolean {
+  if (!alert) return true;
+  if (alert === 'leak') return s.category === 'sealed' && !!s.nextLeakTest && daysUntil(s.nextLeakTest) <= 0;
+  if (alert === 'check') {
+    if (s.category === 'sealed') return checkStatus(s).cls === 'overdue';
+    if (s.category === 'apparatus') return iaStage(s) === 'possess-use' && checkStatus(s).cls === 'overdue';
+    return false;
+  }
+  if (alert === 'lic') return s.category === 'apparatus' && iaStage(s) !== 'decommissioned' && (!s.licenceExpiryDate || daysUntil(s.licenceExpiryDate) <= LICENCE_ALERT_MONTHS * 30);
+  return true;
+}
+export const ALERT_LABEL: Record<Exclude<AlertFilter, null>, string> = {
+  leak: 'Leak tests due', check: 'Inventory checks overdue', lic: 'Licences need attention',
+  swipe: 'Swipe tests due', rua: 'RUAs need attention', dose: 'Critical dose readings'
+};
+
+export function AlertBanner({ alert, count, onClear }: { alert: Exclude<AlertFilter, null>; count: number; onClear: () => void }) {
+  return (
+    <div className="flex items-center gap-3 bg-amber-500/10 border border-amber-600/40 rounded-lg px-4 py-2.5">
+      <span className="text-xs font-bold text-amber-400">Showing {count} flagged item{count === 1 ? '' : 's'} — {ALERT_LABEL[alert]}</span>
+      <button className="text-xs text-slate-400 hover:text-slate-200" onClick={onClear}>Show all ✕</button>
+    </div>
+  );
+}
 
 export interface InventoryProps {
   sources: RadiationSource[];
@@ -39,6 +66,8 @@ export interface InventoryProps {
   onLicenceChange: (s: RadiationSource) => void;
   onToPU: (s: RadiationSource) => void;
   onDecom: (s: RadiationSource) => void;
+  alert?: AlertFilter;
+  onAlert?: (a: AlertFilter) => void;
 }
 
 function StatusBadge({ s }: { s: RadiationSource }) {
@@ -74,12 +103,13 @@ export function InventoryView(p: InventoryProps) {
   const depts = useMemo(() => [...new Set(list.map(s => s.department || '').filter(Boolean))].sort(), [list]);
   const isotopes = useMemo(() => [...new Set(list.map(s => s.isotope || '').filter(Boolean))].sort(), [list]);
   const filtered = useMemo(() => list.filter(s => {
+    if (!alertMatchSource(s, p.alert)) return false;
     const text = ((s.sourceName || '') + ' ' + (s.equipmentDescription || '') + ' ' + (s.isotope || '') + ' ' + (s.spaceID || '') + ' ' + (s.custodian || '') + ' ' + (s.licenceNumber || '')).toLowerCase();
     if (q && !text.includes(q.toLowerCase())) return false;
     if (dept && (s.department || '') !== dept) return false;
     if (isoF && sub !== 'apparatus' && (s.isotope || '') !== isoF) return false;
     return true;
-  }), [list, q, dept, isoF, sub]);
+  }), [list, q, dept, isoF, sub, p.alert]);
 
   const selected = sources.find(s => s.id === p.selectedId) || null;
 
@@ -135,6 +165,10 @@ export function InventoryView(p: InventoryProps) {
       {(sub !== 'unsealed' || uSub === 'list') && (
         <div className={`grid gap-4 ${selected ? 'xl:grid-cols-[1fr_400px]' : ''}`}>
           <div className="grid gap-3 content-start">
+            {/* reminder-strip deep-link filter */}
+            {p.alert && p.onAlert && (p.alert === 'leak' || p.alert === 'check' || p.alert === 'lic') && (
+              <AlertBanner alert={p.alert} count={list.filter(s => alertMatchSource(s, p.alert)).length} onClear={() => p.onAlert!(null)} />
+            )}
             {/* sealed batch bar */}
             {sub === 'sealed' && sel.length > 0 && (
               <div className="flex items-center gap-3 bg-amber-500/10 border border-amber-600/40 rounded-lg px-4 py-2.5">
@@ -376,7 +410,12 @@ function UnsealedDetail({ s, ruas, ...p }: InventoryProps & { s: RadiationSource
           <KV k="RUA"><span className={mono}>{rua.ruaNo || '—'}</span> ({rua.type})</KV>
           <KV k="Last swipe">{fmtDate(rua.lastSwipeTest)}</KV>
           <KV k="Next due"><span className={sw.due ? 'text-red-400 font-semibold' : 'text-slate-300'}>{sw.label}</span></KV>
-          <HistoryList items={[...(rua.swipeHistory || [])].reverse().slice(0, 6).map((x, i) => <span key={i}>{typeof x === 'string' ? x : swipeEntryText(x)}</span>)} />
+          <HistoryList items={[...(rua.swipeHistory || [])].reverse().slice(0, 6).map((x, i) => {
+            if (typeof x === 'string') {
+              return <span key={i}>{stripHtmlTags(x)}</span>;
+            }
+            return <span key={i}>{swipeEntryText(x)}</span>;
+          })} />
           <BtnPrimary onClick={() => p.onSwipeRua(rua)}>🧫 Conduct Swipe Test</BtnPrimary>
         </Card>
       ) : (
@@ -387,7 +426,7 @@ function UnsealedDetail({ s, ruas, ...p }: InventoryProps & { s: RadiationSource
       <Card className="p-4 grid gap-3">
         <SectionTitle>Acquisition</SectionTitle>
         <KV k="Isotope"><span className={mono}>{s.isotope}</span></KV>
-        <KV k="Activity">{s.activity} <span className="text-slate-500">≈ {fmtUCi(acquired)} µCi</span></KV>
+        <KV k="Activity">{s.activity} <span className="text-slate-500">≈ {fmtUCi(acquired)} microCi</span></KV>
         <KV k="Acquired">{fmtDate(s.acquiredDate)}</KV>
         <KV k="Volume">{s.volume || '—'}</KV>
         <KV k="Purchased by">{s.purchasedBy || '—'}</KV>
@@ -396,10 +435,10 @@ function UnsealedDetail({ s, ruas, ...p }: InventoryProps & { s: RadiationSource
       </Card>
       <Card className="p-4 grid gap-3">
         <SectionTitle>Usage Log</SectionTitle>
-        <KV k="Remaining (est.)"><span className="font-mono font-bold text-amber-400">{fmtUCi(remaining)} µCi</span> <span className="text-slate-500">({(remaining * UCII_TO_MBQ).toFixed(2)} MBq)</span></KV>
-        {spent > 0 && <KV k="Total spent"><span className="font-mono">{fmtUCi(spent)} µCi</span></KV>}
+        <KV k="Remaining (est.)"><span className="font-mono font-bold text-amber-400">{fmtUCi(remaining)} microCi</span> <span className="text-slate-500">({(remaining * UCII_TO_MBQ).toFixed(2)} MBq)</span></KV>
+        {spent > 0 && <KV k="Total spent"><span className="font-mono">{fmtUCi(spent)} microCi</span></KV>}
         <HistoryList items={(s.usageLog || []).map(u => (
-          <span key={u.id}>{fmtDate(u.date)} — <span className="font-mono">{fmtUCi(u.activityUCi)} µCi</span>{u.volume ? ' (' + u.volume + ')' : ''}{u.by ? ' by ' + u.by : ''}{u.notes ? <span className="text-slate-500"> — {u.notes}</span> : null}</span>
+          <span key={u.id}>{fmtDate(u.date)} — <span className="font-mono">{fmtUCi(u.activityUCi)} microCi</span>{u.volume ? ' (' + u.volume + ')' : ''}{u.by ? ' by ' + u.by : ''}{u.notes ? <span className="text-slate-500"> — {u.notes}</span> : null}</span>
         ))} />
         <BtnPrimary onClick={() => p.onUsage(s)}>🧪 Record Consumption</BtnPrimary>
       </Card>
@@ -427,7 +466,7 @@ function QuarterlyView({ sources, qy, qq, setQy, setQq }: {
         {d.acquired.length === 0 ? <Note>No acquisitions in this quarter.</Note> : (
           <div className={tblWrap}>
             <table className={tbl}>
-              <thead><tr><th className={th}>Date</th><th className={th}>Isotope</th><th className={th}>Source</th><th className={th}>Purchased By</th><th className={th}>Storage</th><th className={th}>Volume</th><th className={th}>Activity (µCi)</th><th className={th}>Vendor</th></tr></thead>
+              <thead><tr><th className={th}>Date</th><th className={th}>Isotope</th><th className={th}>Source</th><th className={th}>Purchased By</th><th className={th}>Storage</th><th className={th}>Volume</th><th className={th}>Activity (microCi)</th><th className={th}>Vendor</th></tr></thead>
               <tbody>
                 {d.acquired.map(s => (
                   <tr key={s.id}>
@@ -448,7 +487,7 @@ function QuarterlyView({ sources, qy, qq, setQy, setQq }: {
         {d.spent.length === 0 ? <Note>No consumption in this quarter.</Note> : (
           <div className={tblWrap}>
             <table className={tbl}>
-              <thead><tr><th className={th}>Date</th><th className={th}>Isotope</th><th className={th}>Source</th><th className={th}>Storage</th><th className={th}>Volume</th><th className={th}>Activity (µCi)</th><th className={th}>Spent By</th><th className={th}>Notes</th></tr></thead>
+              <thead><tr><th className={th}>Date</th><th className={th}>Isotope</th><th className={th}>Source</th><th className={th}>Storage</th><th className={th}>Volume</th><th className={th}>Activity (microCi)</th><th className={th}>Spent By</th><th className={th}>Notes</th></tr></thead>
               <tbody>
                 {d.spent.map((u, i) => (
                   <tr key={i}>
@@ -462,7 +501,7 @@ function QuarterlyView({ sources, qy, qq, setQy, setQq }: {
             </table>
           </div>
         )}
-        <Note>Net change for the quarter: <span className="font-bold text-slate-200">{d.totA - d.totS >= 0 ? '+' : '−'}{fmtUCi(Math.abs(d.totA - d.totS))} µCi</span></Note>
+        <Note>Net change for the quarter: <span className="font-bold text-slate-200">{d.totA - d.totS >= 0 ? '+' : '−'}{fmtUCi(Math.abs(d.totA - d.totS))} microCi</span></Note>
       </Card>
     </div>
   );
@@ -476,7 +515,7 @@ function SummaryView({ sources }: { sources: RadiationSource[] }) {
     <div className="grid gap-3">
       <div className="flex justify-end"><BtnOutline onClick={() => printUnsealedSummary(sources)}>🖨 Print / PDF</BtnOutline></div>
       <Card className="p-4 grid gap-2">
-        <SectionTitle>Unsealed Activity on Hand — Location × Isotope (µCi)</SectionTitle>
+        <SectionTitle>Unsealed Activity on Hand — Location × Isotope (microCi)</SectionTitle>
         {d.locs.length === 0 ? <Note>No unsealed sources registered.</Note> : (
           <div className={tblWrap}>
             <table className={tbl}>
@@ -490,7 +529,7 @@ function SummaryView({ sources }: { sources: RadiationSource[] }) {
                   </tr>
                 ))}
                 <tr>
-                  <td className={td + ' font-bold text-slate-100'}>Total (µCi)</td>
+                  <td className={td + ' font-bold text-slate-100'}>Total (microCi)</td>
                   {d.isotopes.map(i => <td key={i} className={td + ' ' + mono + ' font-bold text-slate-100'}>{fmtUCi(d.isoTotals[i])}</td>)}
                   <td className={td + ' ' + mono + ' font-bold text-amber-400'}>{fmtUCi(d.grand)}</td>
                 </tr>
@@ -498,7 +537,7 @@ function SummaryView({ sources }: { sources: RadiationSource[] }) {
             </table>
           </div>
         )}
-        <Note>All activities in µCi, parsed from registered activity strings. Prepared for annual licence renewal.</Note>
+        <Note>All activities in microCi, parsed from registered activity strings. Prepared for annual licence renewal.</Note>
       </Card>
     </div>
   );

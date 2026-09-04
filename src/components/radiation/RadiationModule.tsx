@@ -9,20 +9,22 @@ import type {
 } from '../../types';
 import { Badge, Chip } from './ui';
 import {
-  uid, todayISO, currentMonth, daysUntil, addDateDays, addYearISO, doseStatusOf,
-  iaStage, checkStatus, diffRuaGroups
+  uid, todayISO, currentMonth, addDateDays, addYearISO, doseStatusOf,
+  diffRuaGroups
 } from './utils';
 import {
-  LS_KEYS, LEAK_INTERVAL_DAYS, SWIPE_INTERVAL_DAYS, LICENCE_ALERT_MONTHS, RUA_ALERT_DAYS
+  LS_KEYS, LEAK_INTERVAL_DAYS, SWIPE_INTERVAL_DAYS
 } from './constants';
 import { SEED_LOCATIONS, SEED_PERSONS, SEED_RUAS, SEED_WASTE, SEED_DOSES, SEED_DOSE_ROSTER, SEED_DOCS } from './seeds';
-import { InventoryView, type InvSub, type UnsealedSub } from './InventoryView';
-import { RuaView, RuaEditor } from './RuaView';
+import { InventoryView, alertMatchSource, type InvSub, type UnsealedSub } from './InventoryView';
+import { RuaView, RuaEditor, alertMatchRua } from './RuaView';
 import { DosimetryView } from './DosimetryView';
 import { WasteView, type WasteSub } from './WasteView';
 import { MonthlyView } from './MonthlyView';
 import { DocumentsView } from './DocumentsView';
 import { IsotopesView } from './IsotopesView';
+import { LicencesView } from './LicencesView';
+import { PersonnelView } from './PersonnelView';
 import { SourceForm, type SourceFormResult } from './SourceForm';
 import {
   LeakTestModal, SwipeTestModal, LicenceChangeModal, PossessUseModal, DecommissionModal,
@@ -38,7 +40,9 @@ export interface RadiationModuleProps {
   onBatchUpdateRadiationSources: (s: RadiationSource[], details: string) => void;
 }
 
-type Tab = 'inventory' | 'rua' | 'dosimetry' | 'waste' | 'monthly' | 'docs' | 'isotopes';
+type Tab = 'overview' | 'inventory' | 'licences' | 'rua' | 'personnel' | 'dosimetry' | 'waste' | 'monthly' | 'docs' | 'isotopes';
+// Which reminder chip drove the current view — views use it to filter down to the flagged items only
+export type AlertFilter = 'leak' | 'check' | 'lic' | 'swipe' | 'rua' | 'dose' | null;
 
 function loadLS<T>(key: string, seed: T): T {
   try {
@@ -52,14 +56,16 @@ const saveLS = (key: string, v: unknown) => { try { localStorage.setItem(key, JS
 
 export default function RadiationModule(p: RadiationModuleProps) {
   const userName = p.currentUser && p.currentUser.name ? p.currentUser.name : 'Marcus Chen';
+  const isAdmin = p.currentUser.role === 'superadmin' || p.currentUser.role === 'admin';
 
   // ── navigation ──
-  const [tab, setTab] = useState<Tab>('inventory');
+  const [tab, setTab] = useState<Tab>('overview');
   const [invSub, setInvSub] = useState<InvSub>('sealed');
   const [uSub, setUSub] = useState<UnsealedSub>('list');
   const [wasteSub, setWasteSub] = useState<WasteSub>('collected');
   const [selSource, setSelSource] = useState<string | null>(null);
   const [selRua, setSelRua] = useState<string | null>(null);
+  const [alert, setAlert] = useState<AlertFilter>(null);
 
   // ── module-owned state (persisted) ──
   const [ruas, setRuas] = useState<IrpRua[]>(() => loadLS(LS_KEYS.ruas, SEED_RUAS));
@@ -93,27 +99,34 @@ export default function RadiationModule(p: RadiationModuleProps) {
   const sources = p.radiationSources;
 
   // ══════════════ HEADER STATS ══════════════
-  const stats = useMemo(() => {
-    const sealed = sources.filter(s => s.category === 'sealed');
-    const leakDue = sealed.filter(s => s.nextLeakTest && daysUntil(s.nextLeakTest) <= 0).length;
-    const swipeDue = ruas.filter(u => u.nextSwipeTest && daysUntil(u.nextSwipeTest) <= 0).length;
-    const checksOver = sources.filter(s => {
-      if (s.category === 'sealed') return checkStatus(s).cls === 'overdue';
-      if (s.category === 'apparatus') return iaStage(s) === 'possess-use' && checkStatus(s).cls === 'overdue';
-      return false;
-    }).length;
-    const licAttn = sources.filter(s => s.category === 'apparatus' && iaStage(s) !== 'decommissioned' && (!s.licenceExpiryDate || daysUntil(s.licenceExpiryDate) <= LICENCE_ALERT_MONTHS * 30)).length;
-    const ruaAttn = ruas.filter(u => !u.expiryDate || daysUntil(u.expiryDate) <= RUA_ALERT_DAYS).length;
-    const critDose = doses.filter(d => doseStatusOf(d.exposure) === 'critical').length;
-    const wasteMonth = waste.filter(w => w.status !== 'disposed' && (w.collectedDate || '').startsWith(currentMonth())).length;
-    return { leakDue, swipeDue, checksOver, licAttn, ruaAttn, critDose, wasteMonth };
-  }, [sources, ruas, doses, waste]);
+  const stats = useMemo(() => ({
+    // Counts reuse the same predicates as the view filters so chip numbers always match the filtered rows
+    leakDue: sources.filter(s => alertMatchSource(s, 'leak')).length,
+    swipeDue: ruas.filter(u => alertMatchRua(u, 'swipe')).length,
+    checksOver: sources.filter(s => alertMatchSource(s, 'check')).length,
+    licAttn: sources.filter(s => alertMatchSource(s, 'lic')).length,
+    ruaAttn: ruas.filter(u => alertMatchRua(u, 'rua')).length,
+    critDose: doses.filter(d => doseStatusOf(d.exposure) === 'critical').length,
+    wasteMonth: waste.filter(w => w.status !== 'disposed' && (w.collectedDate || '').startsWith(currentMonth())).length
+  }), [sources, ruas, doses, waste]);
 
   const goto = (t: 'inventory' | 'waste' | 'monthly', sub?: string) => {
     setTab(t);
+    setAlert(null);
     if (t === 'inventory' && (sub === 'quarterly' || sub === 'summary')) { setInvSub('unsealed'); setUSub(sub); }
     if (t === 'waste' && sub) setWasteSub(sub as WasteSub);
   };
+
+  // ══════════════ STAT STRIP ══════════════
+  const alertTotal = stats.leakDue + stats.swipeDue + stats.checksOver + stats.licAttn + stats.ruaAttn + stats.critDose;
+  const chips: { key: Exclude<AlertFilter, null>; n: number; label: string; go: () => void }[] = [
+    { key: 'leak', n: stats.leakDue, label: 'Leak tests due', go: () => { setTab('inventory'); setInvSub('sealed'); setUSub('list'); } },
+    { key: 'check', n: stats.checksOver, label: 'Checks overdue', go: () => { setTab('inventory'); setInvSub('sealed'); setUSub('list'); } },
+    { key: 'lic', n: stats.licAttn, label: 'Licences need attention', go: () => { setTab('inventory'); setInvSub('apparatus'); setUSub('list'); } },
+    { key: 'swipe', n: stats.swipeDue, label: 'Swipe tests due', go: () => setTab('rua') },
+    { key: 'rua', n: stats.ruaAttn, label: 'RUAs need attention', go: () => setTab('rua') },
+    { key: 'dose', n: stats.critDose, label: 'Critical doses', go: () => setTab('dosimetry') }
+  ];
 
   // ══════════════ SOURCE HANDLERS (via App — audit trail) ══════════════
   const nameOf = (s: RadiationSource) => s.sourceName || s.equipmentDescription || s.id;
@@ -194,7 +207,7 @@ export default function RadiationModule(p: RadiationModuleProps) {
 
   const recordUsage = (s: RadiationSource, r: { date: string; volume?: string; activityUCi: number; by?: string; notes?: string }) => {
     const entry: UsageLogEntry = { id: uid('ul'), ...r };
-    p.onUpdateRadiationSource({ ...s, usageLog: [entry, ...(s.usageLog || [])] }, 'Consumption — ' + nameOf(s) + ': ' + r.activityUCi + ' µCi spent on ' + r.date + (r.by ? ' by ' + r.by : ''));
+    p.onUpdateRadiationSource({ ...s, usageLog: [entry, ...(s.usageLog || [])] }, 'Consumption — ' + nameOf(s) + ': ' + r.activityUCi + ' microCi spent on ' + r.date + (r.by ? ' by ' + r.by : ''));
     setUsageFor(null);
     toast('Consumption recorded');
   };
@@ -267,6 +280,7 @@ export default function RadiationModule(p: RadiationModuleProps) {
   };
 
   const deleteRoster = (id: string) => {
+    if (!isAdmin) { toast('🔐 Only the Admin can delete records'); return; }
     if (!window.confirm('Remove this person from the monitored roster?')) return;
     setRoster(cur => cur.filter(x => x.id !== id));
   };
@@ -285,6 +299,7 @@ export default function RadiationModule(p: RadiationModuleProps) {
   };
 
   const deleteWaste = (c: WasteContainer) => {
+    if (!isAdmin) { toast('🔐 Only the Admin can delete records'); return; }
     if (!window.confirm('Delete waste container ' + c.tagNo + '?')) return;
     setWaste(cur => cur.filter(x => x.id !== c.id));
   };
@@ -298,49 +313,63 @@ export default function RadiationModule(p: RadiationModuleProps) {
   };
 
   const deleteDoc = (d: BoardDocument) => {
+    if (!isAdmin) { toast('🔐 Only the Admin can delete records'); return; }
     if (!window.confirm('Delete this correspondence entry?')) return;
     setDocs(cur => cur.filter(x => x.id !== d.id));
   };
 
   // ══════════════ RENDER ══════════════
   const TABS: { k: Tab; label: string }[] = [
+    { k: 'overview', label: '🏠 Overview' },
     { k: 'inventory', label: '☢ Inventory' },
+    { k: 'licences', label: '📜 Licences' },
     { k: 'rua', label: '📋 RUA' },
+    { k: 'personnel', label: '👥 Personnel' },
     { k: 'dosimetry', label: '👤 Personnel Dosimetry' },
     { k: 'waste', label: '🛢 Waste Tracking' },
     { k: 'monthly', label: '📊 Monthly Summary' },
-    { k: 'docs', label: '📁 Documents' },
+    { k: 'docs', label: '📁 Documentations' },
     { k: 'isotopes', label: '📖 Isotope Reference' }
   ];
 
   return (
     <div className="grid gap-4">
-      {/* stat strip */}
-      <div className="flex flex-wrap gap-2">
-        <button onClick={() => { setTab('inventory'); setInvSub('sealed'); }}><Chip n={stats.leakDue} label="Leak tests due" hot={stats.leakDue > 0} /></button>
-        <button onClick={() => setTab('rua')}><Chip n={stats.swipeDue} label="Swipe tests due" hot={stats.swipeDue > 0} /></button>
-        <button onClick={() => setTab('inventory')}><Chip n={stats.checksOver} label="Checks overdue" hot={stats.checksOver > 0} /></button>
-        <button onClick={() => { setTab('inventory'); setInvSub('apparatus'); }}><Chip n={stats.licAttn} label="Licences need attention" hot={stats.licAttn > 0} /></button>
-        <button onClick={() => setTab('rua')}><Chip n={stats.ruaAttn} label="RUAs need attention" hot={stats.ruaAttn > 0} /></button>
-        <button onClick={() => setTab('dosimetry')}><Chip n={stats.critDose} label="Critical doses" hot={stats.critDose > 0} /></button>
-        <button onClick={() => { setTab('waste'); setWasteSub('collected'); }}><Chip n={stats.wasteMonth} label="Waste collected this month" /></button>
-      </div>
-
       {/* tab bar */}
       <div className="flex flex-wrap gap-1 border-b border-slate-800 pb-px">
         {TABS.map(t => (
-          <button key={t.k} onClick={() => setTab(t.k)}
+          <button key={t.k} onClick={() => { setTab(t.k); setAlert(null); }}
             className={`text-xs font-bold px-3.5 py-2 rounded-t-md border-b-2 transition-colors whitespace-nowrap ${tab === t.k ? 'border-amber-500 text-amber-400 bg-amber-500/5' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
             {t.label}
           </button>
         ))}
       </div>
 
+      {/* overview tab — reminders strip moved here so the menu stays on top */}
+      {tab === 'overview' && (
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {alertTotal === 0 ? (
+              <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-600/40 rounded-lg px-4 py-2.5">
+                <span className="text-emerald-400">✓</span>
+                <span className="text-xs font-bold text-emerald-400">All compliance items up to date — leak, swipe, inventory-check, licence, RUA and dose alerts are clear.</span>
+              </div>
+            ) : chips.map(c => (
+              <button key={c.key} onClick={() => { c.go(); setAlert(alert === c.key ? null : c.key); }} title={alert === c.key ? 'Click again to show all items' : 'Show only the flagged items'}>
+                <Chip n={c.n} label={c.label} hot={c.n > 0} active={alert === c.key} />
+              </button>
+            ))}
+            <button onClick={() => { setTab('waste'); setWasteSub('collected'); setAlert(null); }}>
+              <Chip n={stats.wasteMonth} label="Waste collected this month" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* inventory register selector (mirrors the HTML dropdown) */}
       {tab === 'inventory' && (
         <div className="flex gap-1.5">
           {([['sealed', 'Sealed Sources'], ['unsealed', 'Unsealed Sources'], ['apparatus', 'Irradiating Apparatus']] as [InvSub, string][]).map(([k, label]) => (
-            <button key={k} onClick={() => { setInvSub(k); setSelSource(null); }}
+            <button key={k} onClick={() => { setInvSub(k); setSelSource(null); setAlert(null); }}
               className={`text-xs font-bold px-3 py-1.5 rounded-md border transition-colors ${invSub === k ? 'bg-amber-700/20 border-amber-600/50 text-amber-400' : 'border-slate-800 text-slate-400 hover:border-slate-600'}`}>
               {label}
             </button>
@@ -351,7 +380,7 @@ export default function RadiationModule(p: RadiationModuleProps) {
       {tab === 'inventory' && (
         <InventoryView
           sources={sources} sub={invSub} uSub={uSub} onUSub={setUSub} ruas={ruas}
-          selectedId={selSource} onSelect={setSelSource}
+          selectedId={selSource} onSelect={setSelSource} alert={alert} onAlert={setAlert}
           onRegister={() => setSourceForm({ open: true, source: null })}
           onEdit={s => setSourceForm({ open: true, source: s })}
           onDelete={deleteSource}
@@ -361,10 +390,17 @@ export default function RadiationModule(p: RadiationModuleProps) {
         />
       )}
 
+      {tab === 'licences' && (
+        <LicencesView
+          sources={sources}
+          onSelectSource={(id) => { setTab('inventory'); setSelSource(id); }}
+        />
+      )}
+
       {tab === 'rua' && !ruaEditor.open && (
         <RuaView
           ruas={ruas} locations={SEED_LOCATIONS} persons={SEED_PERSONS}
-          selectedId={selRua} onSelect={setSelRua}
+          selectedId={selRua} onSelect={setSelRua} alert={alert} onAlert={setAlert}
           onNew={() => setRuaEditor({ open: true, rua: null })}
           onEdit={u => setRuaEditor({ open: true, rua: u })}
           onDelete={deleteRua} onRenew={renewRua} onSwipe={setSwipeFor}
@@ -375,8 +411,16 @@ export default function RadiationModule(p: RadiationModuleProps) {
           onSave={saveRua} onCancel={() => setRuaEditor({ open: false, rua: null })} />
       )}
 
+      {tab === 'personnel' && (
+        <PersonnelView
+          persons={SEED_PERSONS}
+          locations={SEED_LOCATIONS}
+          ruas={ruas}
+        />
+      )}
+
       {tab === 'dosimetry' && (
-        <DosimetryView doses={doses} roster={roster} persons={SEED_PERSONS}
+        <DosimetryView doses={doses} roster={roster} persons={SEED_PERSONS} alert={alert} onAlert={setAlert}
           onAddDose={addDose} onRosterSave={saveRoster} onRosterDelete={deleteRoster} />
       )}
 

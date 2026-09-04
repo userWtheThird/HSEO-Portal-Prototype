@@ -136,9 +136,9 @@ export function HistoryList({ items }: { items: React.ReactNode[] }) {
   );
 }
 
-export function Chip({ n, label, hot }: { n: number | string; label: string; hot?: boolean }) {
+export function Chip({ n, label, hot, active }: { n: number | string; label: string; hot?: boolean; active?: boolean }) {
   return (
-    <div className={`bg-slate-950 border rounded-lg px-3.5 py-2 min-w-[118px] ${hot && n ? 'border-red-500/50' : 'border-slate-800'}`}>
+    <div className={`bg-slate-950 border rounded-lg px-3.5 py-2 min-w-[118px] ${active ? 'border-amber-500 bg-amber-500/10' : hot && n ? 'border-red-500/50' : 'border-slate-800'}`}>
       <div className={`font-mono text-xl font-extrabold ${hot && n ? 'text-red-400' : 'text-slate-100'}`}>{n}</div>
       <div className="text-[11px] text-slate-500">{label}</div>
     </div>

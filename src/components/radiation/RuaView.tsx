@@ -2,7 +2,7 @@
 // Card grid + detail panel + full-width inline editor with PI groups & per-isotope use entries.
 
 import React, { useState } from 'react';
-import type { IrpRua, IrpRuaGroup, IsotopeUseEntry } from '../../types';
+import type { IrpRua, IrpRuaGroup, IsotopeUseEntry, SwipeTestRecord } from '../../types';
 import {
   Card, SectionTitle, Note, Empty, Badge, KV, HistoryList,
   BtnPrimary, BtnOutline, BtnGreen, IconBtn, Field, FormGrid2, ErrorBox,
@@ -10,10 +10,20 @@ import {
 } from './ui';
 import {
   uid, todayISO, fmtDate, addYearISO, ruaExpiryState, nextRuaNo,
-  isoEntries, swipeEntryText, daysUntil
+  isoEntries, swipeEntryText, daysUntil, printSwipeReport, printAdalReport, stripHtmlTags
 } from './utils';
-import { ISOTOPE_OPTIONS, SAFETY_CONTROLS, RUA_PHYSICAL_FORMS, SWIPE_INTERVAL_DAYS } from './constants';
+import { ISOTOPE_OPTIONS, SAFETY_CONTROLS, RUA_PHYSICAL_FORMS, SWIPE_INTERVAL_DAYS, RUA_ALERT_DAYS } from './constants';
 import type { IrpLocation, IrpPerson } from './seeds';
+import type { AlertFilter } from './RadiationModule';
+import { AlertBanner } from './InventoryView';
+
+// Reminder-strip predicates, mirrored in RadiationModule stats so chip counts match the filtered cards
+export function alertMatchRua(u: IrpRua, alert: AlertFilter): boolean {
+  if (!alert) return true;
+  if (alert === 'swipe') return !!u.nextSwipeTest && daysUntil(u.nextSwipeTest) <= 0;
+  if (alert === 'rua') return !u.expiryDate || daysUntil(u.expiryDate) <= RUA_ALERT_DAYS;
+  return true;
+}
 
 export interface RuaViewProps {
   ruas: IrpRua[];
@@ -26,21 +36,27 @@ export interface RuaViewProps {
   onDelete: (u: IrpRua) => void;
   onRenew: (u: IrpRua) => void;
   onSwipe: (u: IrpRua) => void;
+  alert?: AlertFilter;
+  onAlert?: (a: AlertFilter) => void;
 }
 
 export function RuaView(p: RuaViewProps) {
   const { ruas, selectedId } = p;
   const sel = ruas.find(u => u.id === selectedId) || null;
+  const shown = ruas.filter(u => alertMatchRua(u, p.alert));
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between">
         <Note>Each room using unsealed radioactive material holds a Room Use Authorization, renewed annually. Isotopes, quantities and authorized users are recorded per PI group.</Note>
         <BtnPrimary onClick={p.onNew}>+ New Authorization</BtnPrimary>
       </div>
+      {p.alert && p.onAlert && (p.alert === 'swipe' || p.alert === 'rua') && (
+        <AlertBanner alert={p.alert} count={shown.length} onClear={() => p.onAlert!(null)} />
+      )}
       <div className={`grid gap-4 ${sel ? 'xl:grid-cols-[1fr_400px]' : ''}`}>
         <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3 content-start">
-          {ruas.length === 0 && <Card><Empty icon="📋">No Room Use Authorizations registered.</Empty></Card>}
-          {ruas.map(u => {
+          {shown.length === 0 && <Card><Empty icon="📋">{p.alert ? 'No authorizations match this reminder.' : 'No Room Use Authorizations registered.'}</Empty></Card>}
+          {shown.map(u => {
             const exp = ruaExpiryState(u);
             const isoSet = [...new Set((u.groups || []).flatMap(g => isoEntries(g).map(e => e.iso)))];
             const userCount = (u.groups || []).reduce((a, g) => a + (g.users || []).length, 0);
@@ -78,7 +94,8 @@ function RuaDetail({ u, ...p }: RuaViewProps & { u: IrpRua }) {
           <Badge kind={u.type === 'Communal' ? 'communal' : 'individual'}>{u.type}</Badge>
         </div>
         <KV k="Space">{u.spaceID} · {u.department}</KV>
-        {u.personInCharge && <KV k="Person in charge">{u.personInCharge}</KV>}
+        {u.personInCharge && <KV k={u.type === 'Individual' ? 'Principal Investigator' : 'Lab In Charge'}>{u.personInCharge}</KV>}
+        {u.contactPerson && <KV k="Contact Person">{u.contactPerson}</KV>}
         <KV k="Added">{fmtDate(u.addedDate)}</KV>
         <KV k="Last renewed">{u.renewedDate ? fmtDate(u.renewedDate) : '—'}</KV>
         <KV k="Expiry"><Badge kind={exp.color}>{exp.label}</Badge></KV>
@@ -99,7 +116,7 @@ function RuaDetail({ u, ...p }: RuaViewProps & { u: IrpRua }) {
             <div className="text-xs font-bold text-slate-100">{g.piName || '—'} <span className="text-slate-500 font-medium">(PI)</span></div>
             <div className={tblWrap}>
               <table className={tbl}>
-                <thead><tr><th className={th}>Isotope</th><th className={th}>Limit (µCi)</th><th className={th}>Experimental</th><th className={th}>Possession</th></tr></thead>
+                <thead><tr><th className={th}>Isotope</th><th className={th}>Limit (microCi)</th><th className={th}>Experimental</th><th className={th}>Possession</th></tr></thead>
                 <tbody>
                   {isoEntries(g).map((e, i) => (
                     <React.Fragment key={i}>
@@ -135,8 +152,20 @@ function RuaDetail({ u, ...p }: RuaViewProps & { u: IrpRua }) {
         <SectionTitle>Swipe Test ({SWIPE_INTERVAL_DAYS}-day cycle)</SectionTitle>
         <KV k="Last swipe">{fmtDate(u.lastSwipeTest)}</KV>
         <KV k="Next due">{u.nextSwipeTest ? <span className={swDue ? 'text-red-400 font-semibold' : 'text-slate-300'}>{fmtDate(u.nextSwipeTest)}{swDue ? ' — OVERDUE' : ' (' + daysUntil(u.nextSwipeTest) + 'd)'}</span> : '—'}</KV>
-        <HistoryList items={[...(u.swipeHistory || [])].reverse().slice(0, 8).map((x, i) => <span key={i}>{typeof x === 'string' ? x : swipeEntryText(x)}</span>)} />
-        <BtnPrimary onClick={() => p.onSwipe(u)}>🧫 Conduct Swipe Test</BtnPrimary>
+        <HistoryList items={[...(u.swipeHistory || [])].reverse().slice(0, 8).map((x, i) => {
+          if (typeof x === 'string') {
+            return <span key={i}>{stripHtmlTags(x)}</span>;
+          }
+          return <span key={i}>{swipeEntryText(x)}</span>;
+        })} />
+        <div className="flex gap-2">
+          <BtnPrimary onClick={() => p.onSwipe(u)} className="flex-1">🧫 Conduct Swipe Test</BtnPrimary>
+          <BtnOutline onClick={() => printSwipeReport(u)}>🖨 Report</BtnOutline>
+          {(() => {
+            const adalRec = [...(u.swipeHistory || [])].reverse().find((x): x is SwipeTestRecord => typeof x !== 'string' && x.result === 'adal');
+            return adalRec ? <BtnOutline onClick={() => printAdalReport(u, adalRec)}>⚠ ADAL Report</BtnOutline> : null;
+          })()}
+        </div>
       </Card>
 
       <Card className="p-4 grid gap-2">
@@ -166,6 +195,7 @@ export function RuaEditor({ rua, ruas, locations, persons, onSave, onCancel }: {
   const [spaceID, setSpaceID] = useState(rua ? rua.spaceID : (locations[0] ? locations[0].spaceID : ''));
   const [type, setType] = useState<'Communal' | 'Individual'>(rua ? rua.type : 'Communal');
   const [pic, setPic] = useState(rua && rua.personInCharge ? rua.personInCharge : '');
+  const [contact, setContact] = useState(rua && rua.contactPerson ? rua.contactPerson : '');
   const [expiry, setExpiry] = useState(rua && rua.expiryDate ? rua.expiryDate : addYearISO());
   const [controls, setControls] = useState<string[]>(rua && rua.safetyControls ? [...rua.safetyControls] : []);
   const [groups, setGroups] = useState<GroupDraft[]>(rua && rua.groups && rua.groups.length ? rua.groups.map(g => ({
@@ -206,7 +236,8 @@ export function RuaEditor({ rua, ruas, locations, persons, onSave, onCancel }: {
       ruaNo: ruaNo.trim() || suggestedNo,
       spaceID, type,
       department: loc ? loc.department : (rua ? rua.department : ''),
-      personInCharge: type === 'Individual' ? pic.trim() : undefined,
+      personInCharge: pic.trim() || undefined,
+      contactPerson: contact.trim() || undefined,
       expiryDate: expiry || addYearISO(),
       addedDate: rua ? rua.addedDate : todayISO(),
       renewedDate: rua ? rua.renewedDate : undefined,
@@ -253,9 +284,24 @@ export function RuaEditor({ rua, ruas, locations, persons, onSave, onCancel }: {
           </Field>
         </FormGrid2>
         {type === 'Individual' && (
-          <Field label="Person in Charge" required>
+          <Field label="Principal Investigator" required>
             <input className={inpCls} list="rePersons" value={pic} onChange={e => setPic(e.target.value)} placeholder="Responsible researcher" />
             <datalist id="rePersons">{persons.map(x => <option key={x.id} value={x.name} />)}</datalist>
+          </Field>
+        )}
+        {type === 'Communal' && (
+          <FormGrid2>
+            <Field label="Lab In Charge">
+              <input className={inpCls} list="rePersons" value={pic} onChange={e => setPic(e.target.value)} placeholder="Lab manager / responsible person" />
+            </Field>
+            <Field label="Contact Person">
+              <input className={inpCls} list="rePersons" value={contact} onChange={e => setContact(e.target.value)} placeholder="Day-to-day contact" />
+            </Field>
+          </FormGrid2>
+        )}
+        {type === 'Individual' && (
+          <Field label="Contact Person">
+            <input className={inpCls} list="rePersons" value={contact} onChange={e => setContact(e.target.value)} placeholder="Day-to-day contact for the PI" />
           </Field>
         )}
       </Card>
@@ -297,10 +343,10 @@ export function RuaEditor({ rua, ruas, locations, persons, onSave, onCancel }: {
                         {RUA_PHYSICAL_FORMS.map(f => <option key={f}>{f}</option>)}
                       </select>
                     </Field>
-                    <Field label="Limit (µCi)"><input type="number" min="0" step="any" className={inpCls} value={e.limit || ''} onChange={ev => patchEntry(gi, ei, { limit: parseFloat(ev.target.value) || 0 })} /></Field>
+                    <Field label="Limit (microCi)"><input type="number" min="0" step="any" className={inpCls} value={e.limit || ''} onChange={ev => patchEntry(gi, ei, { limit: parseFloat(ev.target.value) || 0 })} /></Field>
                     <div className="grid grid-cols-2 gap-2">
-                      <Field label="Exp. (µCi)"><input type="number" min="0" step="any" className={inpCls} value={e.expUCi || ''} onChange={ev => patchEntry(gi, ei, { expUCi: parseFloat(ev.target.value) || 0 })} /></Field>
-                      <Field label="Poss. (µCi)"><input type="number" min="0" step="any" className={inpCls} value={e.possUCi || ''} onChange={ev => patchEntry(gi, ei, { possUCi: parseFloat(ev.target.value) || 0 })} /></Field>
+                      <Field label="Exp. (microCi)"><input type="number" min="0" step="any" className={inpCls} value={e.expUCi || ''} onChange={ev => patchEntry(gi, ei, { expUCi: parseFloat(ev.target.value) || 0 })} /></Field>
+                      <Field label="Poss. (microCi)"><input type="number" min="0" step="any" className={inpCls} value={e.possUCi || ''} onChange={ev => patchEntry(gi, ei, { possUCi: parseFloat(ev.target.value) || 0 })} /></Field>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

@@ -22,6 +22,11 @@ export function SourceForm({ source, locations, persons, ruas, onClose, onSubmit
   const [cat, setCat] = useState<'sealed' | 'unsealed' | 'apparatus'>(s ? (s.category || 'sealed') : 'apparatus');
   const [stage, setStage] = useState<'possess' | 'possess-use'>(s && s.stage === 'possess' ? 'possess' : 'possess-use');
   const [name, setName] = useState(s ? (s.category === 'apparatus' ? (s.equipmentDescription || '') : (s.sourceName || '')) : '');
+  const [manufacturer, setManufacturer] = useState(s && s.manufacturer ? s.manufacturer : '');
+  const [brand, setBrand] = useState(s && s.brand ? s.brand : '');
+  const [equipmentModel, setEquipmentModel] = useState(s && s.equipmentModel ? s.equipmentModel : '');
+  const [sourceStatus, setSourceStatus] = useState<'purchasing' | 'in storage' | 'in use' | 'disposed'>(s && s.sourceStatus ? s.sourceStatus : 'in storage');
+  const [disposalDate, setDisposalDate] = useState(s && s.disposalDate ? s.disposalDate : '');
   const [iso, setIso] = useState(s && s.isotope ? s.isotope : ISOTOPE_OPTIONS[0]);
   const [activity, setActivity] = useState(s && s.activity ? s.activity : '');
   const [spaceID, setSpaceID] = useState(s && s.spaceID ? s.spaceID : (locations[0] ? locations[0].spaceID : ''));
@@ -59,6 +64,7 @@ export function SourceForm({ source, locations, persons, ruas, onClose, onSubmit
     if (!name.trim()) return setErr(cat === 'apparatus' ? 'Equipment description is required.' : 'Source name is required.');
     if (!spaceID) return setErr('Location is required.');
     if (cat === 'sealed' && !activity.trim()) return setErr('Activity is required for a sealed source.');
+    if (cat === 'sealed' && sourceStatus === 'disposed' && !disposalDate) return setErr('Disposal date is required when status is Disposed.');
     if (cat === 'unsealed') {
       const rua = ruas.find(u => u.spaceID === spaceID);
       if (!rua) return setErr('No Room Use Authorization (RUA) exists for ' + spaceID + '. Create the RUA first — unsealed sources may only be registered in authorized rooms.');
@@ -94,6 +100,8 @@ export function SourceForm({ source, locations, persons, ruas, onClose, onSubmit
     if (cat === 'apparatus') {
       out.sourceName = undefined;
       out.equipmentDescription = name.trim();
+      out.brand = brand.trim() || undefined;
+      out.equipmentModel = equipmentModel.trim() || undefined;
       out.xrayTubeSerialNumbers = serials.trim() || undefined;
       out.licenceExpiryDate = expiry;
       if (stage === 'possess' && !isEdit) {
@@ -124,6 +132,10 @@ export function SourceForm({ source, locations, persons, ruas, onClose, onSubmit
         out.activityReference = refActivity.trim() || activity.trim();
         out.referenceDate = refDate || todayISO();
         out.licenceNumber = licence.trim() || undefined;
+        out.manufacturer = manufacturer.trim() || undefined;
+        out.serialNumber = serials.trim() || undefined;
+        out.sourceStatus = sourceStatus;
+        out.disposalDate = sourceStatus === 'disposed' ? (disposalDate || undefined) : undefined;
         if (licencePdf) out.licenceFile = licencePdf.name;
         out.licenceExpiryDate = expiry || undefined;
         if (!isEdit && licence.trim()) history.unshift({ id: uid('lh'), licenceNumber: licence.trim(), changedDate: todayISO(), changedBy: 'Marcus Chen', fileName: licencePdf ? licencePdf.name : undefined, notes: 'Initial registration' });
@@ -165,17 +177,39 @@ export function SourceForm({ source, locations, persons, ruas, onClose, onSubmit
           )}
         </FormGrid2>
 
-        <Field label={cat === 'apparatus' ? 'Equipment Description' : 'Source Name'} required>
-          <input className={inpCls} value={name} onChange={e => setName(e.target.value)}
-            placeholder={cat === 'apparatus' ? 'e.g., X-ray Diffractometer — Bruker D8 Advance' : 'e.g., Co-60 Calibration Source'} />
-        </Field>
+        {cat === 'apparatus' && (
+          <>
+            <FormGrid2>
+              <Field label="Brand"><input className={inpCls} value={brand} onChange={e => setBrand(e.target.value)} placeholder="e.g., Bruker" /></Field>
+              <Field label="Equipment Model"><input className={inpCls} value={equipmentModel} onChange={e => setEquipmentModel(e.target.value)} placeholder="e.g., D8 Advance" /></Field>
+            </FormGrid2>
+            <Field label="Equipment Description" required>
+              <input className={inpCls} value={name} onChange={e => setName(e.target.value)}
+                placeholder="e.g., X-ray Diffractometer — Bruker D8 Advance" />
+            </Field>
+          </>
+        )}
+
+        {cat !== 'apparatus' && (
+          <>
+            {cat === 'sealed' && (
+              <Field label="Manufacturer" hint="Enter before source name">
+                <input className={inpCls} value={manufacturer} onChange={e => setManufacturer(e.target.value)} placeholder="e.g., Amersham, Eckert & Ziegler" />
+              </Field>
+            )}
+            <Field label={cat === 'apparatus' ? 'Equipment Description' : 'Source Name'} required>
+              <input className={inpCls} value={name} onChange={e => setName(e.target.value)}
+                placeholder={cat === 'apparatus' ? 'e.g., X-ray Diffractometer — Bruker D8 Advance' : 'e.g., Co-60 Calibration Source'} />
+            </Field>
+          </>
+        )}
 
         {cat !== 'apparatus' && (
           <FormGrid2>
             <Field label="Isotope" required>
               <select className={selCls} value={iso} onChange={e => setIso(e.target.value)}>{ISOTOPE_OPTIONS.map(i => <option key={i}>{i}</option>)}</select>
             </Field>
-            <Field label="Activity" required hint="e.g., 3.7 GBq · 370 MBq · 10 µCi">
+            <Field label="Activity" required hint="e.g., 3.7 GBq · 370 MBq · 10 microCi">
               <input className={inpCls} value={activity} onChange={e => setActivity(e.target.value)} placeholder="370 MBq" />
             </Field>
           </FormGrid2>
@@ -224,12 +258,29 @@ export function SourceForm({ source, locations, persons, ruas, onClose, onSubmit
         )}
 
         {cat === 'sealed' && (
-          <FormGrid2>
-            <Field label="Reference Activity" hint="Activity on the calibration certificate">
-              <input className={inpCls} value={refActivity} onChange={e => setRefActivity(e.target.value)} placeholder="3.7 GBq" />
-            </Field>
-            <Field label="Reference Date"><input type="date" className={inpCls} value={refDate} onChange={e => setRefDate(e.target.value)} /></Field>
-          </FormGrid2>
+          <>
+            <FormGrid2>
+              <Field label="Reference Activity" hint="Activity on the calibration certificate">
+                <input className={inpCls} value={refActivity} onChange={e => setRefActivity(e.target.value)} placeholder="3.7 GBq" />
+              </Field>
+              <Field label="Reference Date"><input type="date" className={inpCls} value={refDate} onChange={e => setRefDate(e.target.value)} /></Field>
+            </FormGrid2>
+            <FormGrid2>
+              <Field label="Status">
+                <select className={selCls} value={sourceStatus} onChange={e => setSourceStatus(e.target.value as typeof sourceStatus)}>
+                  <option value="purchasing">Purchasing</option>
+                  <option value="in storage">In Storage</option>
+                  <option value="in use">In Use</option>
+                  <option value="disposed">Disposed</option>
+                </select>
+              </Field>
+              {sourceStatus === 'disposed' && (
+                <Field label="Disposal Date *" required>
+                  <input type="date" className={inpCls} value={disposalDate} onChange={e => setDisposalDate(e.target.value)} />
+                </Field>
+              )}
+            </FormGrid2>
+          </>
         )}
 
         {cat === 'unsealed' && (

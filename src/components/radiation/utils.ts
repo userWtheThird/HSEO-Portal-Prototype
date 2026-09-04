@@ -95,11 +95,11 @@ export function diffRuaGroups(oldGroups: IrpRuaGroup[] | undefined, newGroups: I
     isoEntries(og).forEach(e => oIso[e.iso] = e);
     isoEntries(ng).forEach(e => nIso[e.iso] = e);
     Object.keys(nIso).forEach(iso => {
-      if (!oIso[iso]) { notes.push(name + ': added isotope ' + iso + ((nIso[iso].limit) ? ' (limit ' + nIso[iso].limit + ' µCi)' : '')); return; }
+      if (!oIso[iso]) { notes.push(name + ': added isotope ' + iso + ((nIso[iso].limit) ? ' (limit ' + nIso[iso].limit + ' microCi)' : '')); return; }
       const o = oIso[iso], n = nIso[iso], ch: string[] = [];
-      if ((o.limit || 0) !== (n.limit || 0)) ch.push('limit ' + (o.limit || 0) + ' → ' + (n.limit || 0) + ' µCi');
-      if ((o.expUCi || 0) !== (n.expUCi || 0)) ch.push('experimental ' + (o.expUCi || 0) + ' → ' + (n.expUCi || 0) + ' µCi');
-      if ((o.possUCi || 0) !== (n.possUCi || 0)) ch.push('possession ' + (o.possUCi || 0) + ' → ' + (n.possUCi || 0) + ' µCi');
+      if ((o.limit || 0) !== (n.limit || 0)) ch.push('limit ' + (o.limit || 0) + ' → ' + (n.limit || 0) + ' microCi');
+      if ((o.expUCi || 0) !== (n.expUCi || 0)) ch.push('experimental ' + (o.expUCi || 0) + ' → ' + (n.expUCi || 0) + ' microCi');
+      if ((o.possUCi || 0) !== (n.possUCi || 0)) ch.push('possession ' + (o.possUCi || 0) + ' → ' + (n.possUCi || 0) + ' microCi');
       if ((o.physicalForm || '') !== (n.physicalForm || '')) ch.push('physical form ' + (o.physicalForm || '—') + ' → ' + (n.physicalForm || '—'));
       if ((o.chemicalForm || '') !== (n.chemicalForm || '')) ch.push('chemical form updated');
       if ((o.description || '') !== (n.description || '')) ch.push('experimental description updated');
@@ -126,10 +126,10 @@ export function swipeRuaState(ruas: IrpRua[], spaceID?: string): { rua?: IrpRua;
   return { rua, due: false, label: fmtDate(rua.nextSwipeTest) + ' (' + days + 'd)' };
 }
 
-// Parse a free-text activity string (e.g. '2.0 GBq', '37 MBq', '5 µCi') into µCi for summation
+// Parse a free-text activity string (e.g. '2.0 GBq', '37 MBq', '5 microCi') into microCi for summation
 export function parseActivityToUCi(str?: string): number {
   if (!str) return 0;
-  const m = String(str).replace(/,/g, '').match(/([\d.]+)\s*(TBq|GBq|MBq|kBq|Bq|µCi|μCi|uCi|mCi|Ci)/i);
+  const m = String(str).replace(/,/g, '').match(/([\d.]+)\s*(TBq|GBq|MBq|kBq|Bq|microCi|µCi|μCi|uCi|mCi|Ci)/i);
   if (!m) return 0;
   const v = parseFloat(m[1]), u = m[2].toLowerCase();
   if (u === 'tbq') return v * 1e12 / 37000;
@@ -139,7 +139,7 @@ export function parseActivityToUCi(str?: string): number {
   if (u === 'bq') return v / 37000;
   if (u === 'mci') return v * 1000;
   if (u === 'ci') return v * 1e6;
-  return v; // already µCi
+  return v; // already microCi
 }
 
 export function fmtUCi(x: number): string {
@@ -163,6 +163,11 @@ export function leakEntryText(e: LeakTestRecord): string {
 export function swipeEntryText(e: SwipeTestRecord): string {
   const label = e.result === 'adal' ? 'ABOVE ADAL' : (e.result === 'positive' ? 'POSITIVE' : 'CLEAN');
   return e.date + ' — Net ' + (e.net ?? 0).toFixed(1) + ' cpm (measured ' + e.counts + ', background ' + (e.background || 0) + ') — ' + label + (e.followUp ? ' — Follow-up: ' + e.followUp : '');
+}
+
+// Strip HTML tags from old swipe history entries
+export function stripHtmlTags(html: string): string {
+  return html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
 }
 
 // ── Waste decay correction ──
@@ -368,14 +373,14 @@ export function printCard(title: string, bodyHtml: string): boolean {
 export function printQuarterly(sources: RadiationSource[], qy: number, qq: number): boolean {
   const d = quarterlyData(sources, qy, qq);
   let b = '<h2>1. Acquired in Quarter</h2>';
-  b += d.acquired.length ? '<table><thead><tr><th>Date</th><th>Isotope</th><th class="l">Source</th><th class="l">Purchased By</th><th>Storage</th><th>Volume</th><th>Activity (µCi)</th><th class="l">Vendor</th></tr></thead><tbody>' +
+  b += d.acquired.length ? '<table><thead><tr><th>Date</th><th>Isotope</th><th class="l">Source</th><th class="l">Purchased By</th><th>Storage</th><th>Volume</th><th>Activity (microCi)</th><th class="l">Vendor</th></tr></thead><tbody>' +
     d.acquired.map(s => '<tr><td>' + fmtDate(s.acquiredDate) + '</td><td>' + escHtml(s.isotope) + '</td><td class="l">' + escHtml(s.sourceName) + '</td><td class="l">' + escHtml(s.purchasedBy || '—') + '</td><td>' + escHtml(s.spaceID || s.location) + '</td><td>' + escHtml(s.volume || '—') + '</td><td>' + fmtUCi(parseActivityToUCi(s.activity)) + '</td><td class="l">' + escHtml(s.vendorName || '—') + '</td></tr>').join('') +
     '<tr><td colspan="6" style="text-align:right;font-weight:700">TOTAL ACQUIRED</td><td style="font-weight:700">' + fmtUCi(d.totA) + '</td><td></td></tr></tbody></table>' : '<p>No acquisitions in this quarter.</p>';
   b += '<h2>2. Spent in Quarter</h2>';
-  b += d.spent.length ? '<table><thead><tr><th>Date</th><th>Isotope</th><th class="l">Source</th><th>Storage</th><th>Volume</th><th>Activity (µCi)</th><th class="l">Spent By</th><th class="l">Notes</th></tr></thead><tbody>' +
+  b += d.spent.length ? '<table><thead><tr><th>Date</th><th>Isotope</th><th class="l">Source</th><th>Storage</th><th>Volume</th><th>Activity (microCi)</th><th class="l">Spent By</th><th class="l">Notes</th></tr></thead><tbody>' +
     d.spent.map(u => '<tr><td>' + fmtDate(u.date) + '</td><td>' + escHtml(u.isotope) + '</td><td class="l">' + escHtml(u.sourceName) + '</td><td>' + escHtml(u.location) + '</td><td>' + escHtml(u.volume || '—') + '</td><td>' + fmtUCi(u.activityUCi || 0) + '</td><td class="l">' + escHtml(u.by || '—') + '</td><td class="l">' + escHtml(u.notes || '') + '</td></tr>').join('') +
     '<tr><td colspan="5" style="text-align:right;font-weight:700">TOTAL SPENT</td><td style="font-weight:700">' + fmtUCi(d.totS) + '</td><td colspan="2"></td></tr></tbody></table>' : '<p>No consumption in this quarter.</p>';
-  b += '<p>Net change for the quarter: <b>' + (d.totA - d.totS >= 0 ? '+' : '−') + fmtUCi(Math.abs(d.totA - d.totS)) + ' µCi</b></p>';
+  b += '<p>Net change for the quarter: <b>' + (d.totA - d.totS >= 0 ? '+' : '−') + fmtUCi(Math.abs(d.totA - d.totS)) + ' microCi</b></p>';
   return printCard('Quarterly Unsealed Report — ' + qy + ' Q' + qq, b);
 }
 
@@ -384,14 +389,14 @@ export function printUnsealedSummary(sources: RadiationSource[]): boolean {
   if (!d.locs.length) return false;
   const b = '<table><thead><tr><th class="l">Location</th>' + d.isotopes.map(i => '<th>' + escHtml(i) + '</th>').join('') + '<th>Total</th></tr></thead><tbody>' +
     d.locs.map(loc => '<tr><td class="l">' + escHtml(loc) + '</td>' + d.isotopes.map(i => '<td>' + (d.grid[loc] && d.grid[loc][i] ? fmtUCi(d.grid[loc][i]) : '—') + '</td>').join('') + '<td>' + fmtUCi(d.locTotals[loc]) + '</td></tr>').join('') +
-    '</tbody><tfoot><tr><td class="l">Total (µCi)</td>' + d.isotopes.map(i => '<td>' + fmtUCi(d.isoTotals[i]) + '</td>').join('') + '<td>' + fmtUCi(d.grand) + '</td></tr></tfoot></table>' +
-    '<p>All activities in µCi. Prepared for annual licence renewal.</p>';
+    '</tbody><tfoot><tr><td class="l">Total (microCi)</td>' + d.isotopes.map(i => '<td>' + fmtUCi(d.isoTotals[i]) + '</td>').join('') + '<td>' + fmtUCi(d.grand) + '</td></tr></tfoot></table>' +
+    '<p>All activities in microCi. Prepared for annual licence renewal.</p>';
   return printCard('Unsealed Inventory Summary — Location × Isotope', b);
 }
 
 export function printAnnualWaste(waste: WasteContainer[], y: number): boolean {
   const d = annualWasteData(waste, y);
-  const b = '<table><thead><tr><th class="l">Isotope</th><th>Collected (containers)</th><th>Collected (µCi)</th><th>Disposed (containers)</th><th>Disposed (µCi)</th><th>Still in Storage</th></tr></thead><tbody>' +
+  const b = '<table><thead><tr><th class="l">Isotope</th><th>Collected (containers)</th><th>Collected (microCi)</th><th>Disposed (containers)</th><th>Disposed (microCi)</th><th>Still in Storage</th></tr></thead><tbody>' +
     d.keys.map(k => { const r = d.byIso[k]; return '<tr><td class="l">' + escHtml(k) + '</td><td>' + r.cn + '</td><td>' + fmtUCi(r.cu) + '</td><td>' + r.dn + '</td><td>' + fmtUCi(r.du) + '</td><td>' + r.sn + '</td></tr>'; }).join('') +
     '</tbody><tfoot><tr><td class="l">Total</td><td>' + d.tot.cn + '</td><td>' + fmtUCi(d.tot.cu) + '</td><td>' + d.tot.dn + '</td><td>' + fmtUCi(d.tot.du) + '</td><td>' + d.tot.sn + '</td></tr></tfoot></table>' +
     '<p>Annual waste summary prepared for licence renewal.</p>';
@@ -444,6 +449,177 @@ export function exportDisposalPDF(ins: DisposalInstance): boolean {
 // LicenceRegister helper — sources that carry a licence
 export function licensedSources(sources: RadiationSource[]): RadiationSource[] {
   return sources.filter(s => !!s.licenceNumber);
+}
+
+// ── Swipe Test Report ──
+export function printSwipeReport(rua: IrpRua): boolean {
+  const history = (rua.swipeHistory || []).filter((x): x is SwipeTestRecord => typeof x !== 'string');
+  const title = 'Swipe Test Report — ' + (rua.spaceID || rua.ruaNo || '');
+  let b = '';
+
+  // Part 1: Room Information
+  b += '<h2>Part 1: Room Information</h2>';
+  b += '<table class="info">';
+  b += '<tr><td class="lab">RUA No.</td><td>' + escHtml(rua.ruaNo || '—') + '</td></tr>';
+  b += '<tr><td class="lab">Space ID</td><td>' + escHtml(rua.spaceID || '—') + '</td></tr>';
+  b += '<tr><td class="lab">Department</td><td>' + escHtml(rua.department || '—') + '</td></tr>';
+  b += '<tr><td class="lab">Type</td><td>' + escHtml(rua.type || '—') + '</td></tr>';
+  b += '<tr><td class="lab">Last Swipe Test</td><td>' + fmtDate(rua.lastSwipeTest) + '</td></tr>';
+  b += '<tr><td class="lab">Next Due</td><td>' + fmtDate(rua.nextSwipeTest) + '</td></tr>';
+  b += '</table>';
+
+  // Part 2: Swipe Test Results
+  b += '<h2>Part 2: Swipe Test Results</h2>';
+  if (history.length === 0) {
+    b += '<p>No swipe test records found for this room.</p>';
+  } else {
+    b += '<table>';
+    b += '<thead><tr><th class="l">Date</th><th>Sample No.</th><th>Measured (cpm)</th><th>Background (cpm)</th><th>Net (cpm)</th><th>Result</th><th class="l">Follow-up</th></tr></thead>';
+    b += '<tbody>';
+    history.forEach((rec, i) => {
+      const label = rec.result === 'adal' ? 'ABOVE ADAL' : (rec.result === 'positive' ? 'POSITIVE' : 'CLEAN');
+      const cls = rec.result === 'clean' ? 'clean' : 'fail';
+      b += '<tr>';
+      b += '<td class="l">' + fmtDate(rec.date) + '</td>';
+      b += '<td class="r">' + (i + 1) + '</td>';
+      b += '<td class="r">' + rec.counts + '</td>';
+      b += '<td class="r">' + (rec.background || 0) + '</td>';
+      b += '<td class="r">' + (rec.net ?? 0).toFixed(1) + '</td>';
+      b += '<td class="' + cls + '">' + label + '</td>';
+      b += '<td class="l">' + escHtml(rec.followUp || '—') + '</td>';
+      b += '</tr>';
+    });
+    b += '</tbody></table>';
+  }
+
+  // Part 3: Instrument & Detection
+  b += '<h2>Part 3: Instrument &amp; Detection</h2>';
+  b += '<table class="info">';
+  b += '<tr><td class="lab">Counting Instrument</td><td class="uline"></td></tr>';
+  b += '<tr><td class="lab">MDA /100cm²</td><td class="uline"></td></tr>';
+  b += '<tr><td class="lab">Swipe Area</td><td>100 cm²</td></tr>';
+  b += '</table>';
+
+  // Part 4: Signatures
+  b += '<h2>Part 4: Signatures</h2>';
+  b += '<table class="info">';
+  b += '<tr><td class="lab">Surveyed by</td><td class="uline"></td></tr>';
+  b += '<tr><td class="lab">Date</td><td class="uline"></td></tr>';
+  b += '<tr><td class="lab">Reviewed by (RSO)</td><td class="uline"></td></tr>';
+  b += '</table>';
+
+  const doc = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + escHtml(title) + '</title><style>' +
+    'body{font-family:"Segoe UI",Arial,sans-serif;color:#000;font-size:12px;padding:32px 44px}' +
+    'h1{font-size:16px;text-align:center;text-decoration:underline;margin:0 0 4px}' +
+    '.sub{text-align:center;color:#444;font-size:11px;margin-bottom:20px}' +
+    'h2{font-size:13px;margin:28px 0 8px;padding-bottom:4px;border-bottom:2px solid #333}' +
+    'table{border-collapse:collapse;width:100%;margin:10px 0}' +
+    'th,td{border:1px solid #000;padding:6px 9px;font-size:11px;text-align:center}' +
+    'th{background:#eee;font-weight:700}' +
+    'td.l,th.l{text-align:left}' +
+    'td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}' +
+    'table.info{border:none;width:100%;margin:8px 0}' +
+    'table.info td{border:none;padding:6px 8px;font-size:12px;vertical-align:bottom}' +
+    'table.info td.lab{font-weight:600;width:160px;white-space:nowrap}' +
+    'td.uline{border-bottom:1px solid #000;min-width:200px}' +
+    'td.clean{color:#0a0;font-weight:700}' +
+    'td.fail{color:#c00;font-weight:700}' +
+    'p{font-size:11px;margin:8px 0}' +
+    '@media print{body{padding:18px}h2{margin-top:20px}}' +
+    '</style></head><body>' +
+    '<h1>' + escHtml(title) + '</h1>' +
+    '<div class="sub">Ionizing Radiation Safety Program · Generated ' + fmtDate(todayISO()) + '</div>' +
+    b +
+    '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print()},300)}</scr' + 'ipt>' +
+    '</body></html>';
+  const win = window.open('', '_blank');
+  if (!win) return false;
+  win.document.open(); win.document.write(doc); win.document.close();
+  return true;
+}
+
+// ── ADAL Report (memo-style letter from URPO/HSEO) ──
+function fmtDateOrdinal(d?: string): string {
+  if (!d) return '—';
+  const dt = new Date(d);
+  const day = dt.getDate();
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const suffix = day === 1 || day === 21 || day === 31 ? 'st' : day === 2 || day === 22 ? 'nd' : day === 3 || day === 23 ? 'rd' : 'th';
+  return day + suffix + ' ' + months[dt.getMonth()] + ', ' + dt.getFullYear();
+}
+
+export function printAdalReport(rua: IrpRua, rec: SwipeTestRecord): boolean {
+  const dept = rua.department || '—';
+  const room = rua.spaceID || '—';
+  const userName = rua.personInCharge || 'User';
+  const reportDate = rec.date || todayISO();
+  const yy = reportDate.slice(2, 4);
+  const mm = reportDate.slice(5, 7);
+  const dd = reportDate.slice(8, 10);
+  const reportId = 'SWD_' + dept.replace(/[^A-Z0-9]/gi, '_').toUpperCase() + '_' + room.replace(/[^A-Z0-9]/gi, '_').toUpperCase() + '_' + yy + mm + dd;
+
+  const swipedBy = rec.swipedBy || '—';
+  const countedBy = rec.countedBy || '—';
+  const purpose = rec.purpose || 'Routine Survey';
+  const method = rec.method || 'Dry surface swipe with Filter Paper';
+  const instrument = rec.countingInstrument || 'PerkinElmer Tri-carb 4810TR Liquid Scintillation Counter';
+  const sampleNo = rec.sampleNumber ?? 1;
+  const sampleLoc = rec.sampleLocation || '—';
+
+  const b =
+    '<div class="memo-header">' +
+    '<div class="memo-to">To : <u>' + escHtml(userName) + ', ' + escHtml(dept) + '</u></div>' +
+    '<div class="memo-from">From : URPO, HSEO</div>' +
+    '<div class="memo-from">Tel : XXXX</div>' +
+    '<div class="memo-date">Date : <u>' + fmtDateOrdinal(reportDate) + '</u></div>' +
+    '</div>' +
+    '<hr class="memo-hr" />' +
+    '<h1>SWIPE TEST REPORT (' + escHtml(reportId) + ')</h1>' +
+    '<table class="info-grid">' +
+    '<tr><td class="lab">Department</td><td class="sep">:</td><td class="val"><u>' + escHtml(dept) + '</u></td>' +
+    '<td class="lab">Laboratory</td><td class="sep">:</td><td class="val"><u>' + escHtml(room) + '</u></td></tr>' +
+    '<tr><td class="lab">Purpose of Swiping</td><td class="sep">:</td><td class="val" colspan="4">' + escHtml(purpose) + '</td></tr>' +
+    '<tr><td class="lab">Method of Swiping</td><td class="sep">:</td><td class="val" colspan="4">' + escHtml(method) + '</td></tr>' +
+    '<tr><td class="lab">Date of Swiping</td><td class="sep">:</td><td class="val"><u>' + fmtDateOrdinal(rec.date) + '</u></td>' +
+    '<td class="lab">Swiped by</td><td class="sep">:</td><td class="val"><u>' + escHtml(swipedBy) + '</u></td></tr>' +
+    '<tr><td class="lab">Counting Instrument</td><td class="sep">:</td><td class="val" colspan="4">' + escHtml(instrument) + '</td></tr>' +
+    '<tr><td class="lab">Date of Counting</td><td class="sep">:</td><td class="val"><u>' + fmtDateOrdinal(rec.dateOfCounting) + '</u></td>' +
+    '<td class="lab">Counted by</td><td class="sep">:</td><td class="val"><u>' + escHtml(countedBy) + '</u></td></tr>' +
+    '</table>' +
+    '<p class="results"><u>Results</u> : (Raw data and layout are available on request.)</p>' +
+    '<p class="adal-text">There was <u>' + sampleNo + '</u> swipe sample with reading exceeding the <u>administrative decontamination action level (ADAL)</u> of <u>200 dpm/100 cm²</u>.</p>' +
+    '<p class="rec-title"><u>Recommendation</u> :</p>' +
+    '<p class="rec-text">The user was requested to clean up of the following items:</p>' +
+    '<p class="rec-item">1. Sample #' + sampleNo + '; Location of room ' + escHtml(sampleLoc) + '</p>';
+
+  const doc = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>ADAL Report — ' + escHtml(reportId) + '</title><style>' +
+    'body{font-family:"Segoe UI",Arial,sans-serif;color:#000;font-size:12px;padding:40px 56px;max-width:800px;margin:0 auto}' +
+    '.memo-header{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;font-size:12px;margin-bottom:8px}' +
+    '.memo-to,.memo-from,.memo-date{padding:2px 0}' +
+    '.memo-to{grid-column:1}.memo-from,.memo-date{grid-column:2;text-align:left}' +
+    'u{text-decoration:underline}' +
+    '.memo-hr{border:none;border-top:1.5px solid #000;margin:12px 0 20px}' +
+    'h1{font-size:15px;text-align:center;text-decoration:underline;margin:0 0 20px;letter-spacing:0.5px}' +
+    'table.info-grid{border-collapse:collapse;width:100%;margin:12px 0;font-size:12px}' +
+    'table.info-grid td{padding:5px 4px;vertical-align:bottom}' +
+    'table.info-grid td.lab{font-weight:600;white-space:nowrap;text-decoration:underline}' +
+    'table.info-grid td.sep{padding:0 6px}' +
+    'table.info-grid td.val{min-width:120px}' +
+    'p{margin:10px 0;font-size:12px;line-height:1.6}' +
+    'p.results{margin-top:20px}' +
+    'p.adal-text{margin:10px 0}' +
+    'p.rec-title{margin-top:20px}' +
+    'p.rec-text{margin:6px 0}' +
+    'p.rec-item{margin:4px 0 0 20px}' +
+    '@media print{body{padding:24px 36px}}' +
+    '</style></head><body>' +
+    b +
+    '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print()},300)}</scr' + 'ipt>' +
+    '</body></html>';
+  const win = window.open('', '_blank');
+  if (!win) return false;
+  win.document.open(); win.document.write(doc); win.document.close();
+  return true;
 }
 
 export type { LicenceRecord };

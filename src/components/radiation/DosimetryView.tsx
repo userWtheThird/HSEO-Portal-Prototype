@@ -8,6 +8,8 @@ import { DoseFormCard, RosterModal } from './modals';
 import { doseStatusOf, currentMonth } from './utils';
 import { DOSE_CAUTION_LIMIT, DOSE_CRITICAL_LIMIT } from './constants';
 import type { IrpPerson } from './seeds';
+import type { AlertFilter } from './RadiationModule';
+import { AlertBanner } from './InventoryView';
 
 export interface DosimetryProps {
   doses: DoseReading[];
@@ -16,6 +18,8 @@ export interface DosimetryProps {
   onAddDose: (r: { name: string; department: string; month: string; exposure: number; remarks: string }) => boolean;
   onRosterSave: (entry: DoseRosterEntry | null, r: { name: string; department: string; isotopes: string[]; tld: boolean; ring: boolean; notes?: string }) => void;
   onRosterDelete: (id: string) => void;
+  alert?: AlertFilter;
+  onAlert?: (a: AlertFilter) => void;
 }
 
 export function DosimetryView(p: DosimetryProps) {
@@ -23,7 +27,8 @@ export function DosimetryView(p: DosimetryProps) {
   const [rosterEdit, setRosterEdit] = useState<DoseRosterEntry | null>(null);
   const [rosterHidden, setRosterHidden] = useState(false);
 
-  const sorted = useMemo(() => [...p.doses].sort((a, b) => (b.month + b.name).localeCompare(a.month + a.name)), [p.doses]);
+  const sorted = useMemo(() => [...p.doses].sort((a, b) => (String(b.month || '') + String(b.name || '')).localeCompare(String(a.month || '') + String(a.name || ''))), [p.doses]);
+  const shown = useMemo(() => p.alert === 'dose' ? sorted.filter(d => doseStatusOf(d.exposure) === 'critical') : sorted, [sorted, p.alert]);
   const tldCount = p.roster.filter(r => r.tld).length;
   const ringCount = p.roster.filter(r => r.ring).length;
 
@@ -90,14 +95,15 @@ export function DosimetryView(p: DosimetryProps) {
 
       <Card className="p-4 grid gap-3">
         <SectionTitle>Abnormal Readings Log</SectionTitle>
-        {sorted.length === 0 ? <Empty icon="📉">No abnormal readings recorded.</Empty> : (
+        {p.alert === 'dose' && p.onAlert && <AlertBanner alert="dose" count={shown.length} onClear={() => p.onAlert!(null)} />}
+        {shown.length === 0 ? <Empty icon="📉">{p.alert === 'dose' ? 'No critical readings recorded.' : 'No abnormal readings recorded.'}</Empty> : (
           <div className={tblWrap}>
             <table className={tbl}>
               <thead><tr>
                 <th className={th}>Month</th><th className={th}>Name</th><th className={th}>Department</th><th className={th}>Reading (mSv)</th><th className={th}>Status</th><th className={th}>Remarks — Action Taken</th>
               </tr></thead>
               <tbody>
-                {sorted.map(d => (
+                {shown.map(d => (
                   <tr key={d.id}>
                     <td className={td + ' ' + mono}>{d.month}</td>
                     <td className={td + ' font-semibold text-slate-100'}>{d.name}</td>

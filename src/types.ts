@@ -149,6 +149,10 @@ export interface RadiationSource {
   activityReference?: string;
   referenceDate?: string;
   checkHistory?: string[]; // keep all previous check dates in database
+  sourceStatus?: 'purchasing' | 'in storage' | 'in use' | 'disposed';
+  disposalDate?: string;
+  manufacturer?: string;
+  serialNumber?: string;
 
   // New Irradiating Apparatus fields
   licenceNumber?: string;
@@ -156,6 +160,8 @@ export interface RadiationSource {
   licenceHistory?: LicenceRecord[]; // History of licence number changes
   department?: string;
   equipmentDescription?: string;
+  brand?: string;
+  equipmentModel?: string;
   xrayTubeSerialNumbers?: string;
   licenceExpiryDate?: string;
   notificationDate?: string; // 4 months before expiry
@@ -380,6 +386,15 @@ export interface SwipeTestRecord {
   net: number;
   result: 'clean' | 'positive' | 'adal'; // adal = above ADAL
   followUp?: string;
+  // ADAL report fields
+  purpose?: string; // 'Routine Survey' | 'Annual Survey'
+  method?: string; // e.g. 'Dry surface swipe with Filter Paper'
+  swipedBy?: string; // full name
+  countingInstrument?: string; // e.g. 'PerkinElmer Tri-carb 4810TR Liquid Scintillation Counter'
+  dateOfCounting?: string;
+  countedBy?: string; // full name
+  sampleLocation?: string; // e.g. 'Bench surface near fume hood'
+  sampleNumber?: number; // sample #X for the report
 }
 
 export interface UsageLogEntry {
@@ -403,7 +418,7 @@ export interface DecommissionRecord {
 export interface IsotopeUseEntry {
   iso: string;
   description?: string;
-  limit: number; // radionuclide limit in µCi
+  limit: number; // radionuclide limit in microCi
   chemicalForm?: string;
   physicalForm?: string;
   expUCi?: number; // experimental quantity
@@ -437,6 +452,7 @@ export interface IrpRua {
   type: 'Communal' | 'Individual';
   department: string;
   personInCharge?: string; // required for Individual
+  contactPerson?: string;
   expiryDate?: string; // renewed annually
   addedDate?: string;
   renewedDate?: string;

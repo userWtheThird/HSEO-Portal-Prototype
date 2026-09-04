@@ -70,13 +70,21 @@ export function LeakTestModal({ source, onClose, onSubmit }: {
 // ══════════════ SWIPE TEST ══════════════
 export function SwipeTestModal({ rua, onClose, onSubmit }: {
   rua: IrpRua; onClose: () => void;
-  onSubmit: (r: { date: string; result: 'clean' | 'positive' | 'adal'; counts: number; background: number; followUp: string }) => void;
+  onSubmit: (r: { date: string; result: 'clean' | 'positive' | 'adal'; counts: number; background: number; followUp: string; purpose?: string; method?: string; swipedBy?: string; countingInstrument?: string; dateOfCounting?: string; countedBy?: string; sampleLocation?: string; sampleNumber?: number }) => void;
 }) {
   const [date, setDate] = useState(todayISO());
   const [result, setResult] = useState<'clean' | 'positive' | 'adal'>('clean');
   const [counts, setCounts] = useState('');
   const [bg, setBg] = useState('');
   const [follow, setFollow] = useState('');
+  const [purpose, setPurpose] = useState('Routine Survey');
+  const [method, setMethod] = useState('Dry surface swipe with Filter Paper');
+  const [swipedBy, setSwipedBy] = useState('');
+  const [countingInstrument, setCountingInstrument] = useState('PerkinElmer Tri-carb 4810TR Liquid Scintillation Counter');
+  const [dateOfCounting, setDateOfCounting] = useState(todayISO());
+  const [countedBy, setCountedBy] = useState('');
+  const [sampleLocation, setSampleLocation] = useState('');
+  const [sampleNumber, setSampleNumber] = useState('1');
   const [err, setErr] = useState('');
   const net = useMemo(() => {
     const m = parseFloat(counts); const b = parseFloat(bg) || 0;
@@ -87,7 +95,7 @@ export function SwipeTestModal({ rua, onClose, onSubmit }: {
     const c = parseFloat(counts); const b = parseFloat(bg) || 0;
     if (!date || isNaN(c) || c < 0) return setErr('Test date and a non-negative measured count (cpm) are required.');
     if (result !== 'clean' && !follow.trim()) return setErr('A follow-up action is required when the swipe result is positive or above ADAL.');
-    onSubmit({ date, result, counts: c, background: b, followUp: follow.trim() });
+    onSubmit({ date, result, counts: c, background: b, followUp: follow.trim(), purpose, method, swipedBy: swipedBy.trim() || undefined, countingInstrument, dateOfCounting, countedBy: countedBy.trim() || undefined, sampleLocation: sampleLocation.trim() || undefined, sampleNumber: parseInt(sampleNumber) || 1 });
   };
 
   return (
@@ -113,6 +121,30 @@ export function SwipeTestModal({ rua, onClose, onSubmit }: {
         <Field label="Follow-up Action (required if Positive / Above ADAL)">
           <input className={inpCls} value={follow} onChange={e => setFollow(e.target.value)} placeholder="e.g., area decontaminated and re-surveyed" />
         </Field>
+        <div className="border-t border-slate-700 pt-3 mt-1">
+          <p className="text-xs text-slate-400 mb-2 font-semibold">ADAL Report Details</p>
+          <FormGrid2>
+            <Field label="Purpose of Swiping">
+              <select className={selCls} value={purpose} onChange={e => setPurpose(e.target.value)}>
+                <option value="Routine Survey">Routine Survey</option>
+                <option value="Annual Survey">Annual Survey</option>
+              </select>
+            </Field>
+            <Field label="Method of Swiping">
+              <input className={inpCls} value={method} onChange={e => setMethod(e.target.value)} />
+            </Field>
+          </FormGrid2>
+          <FormGrid2>
+            <Field label="Swiped by (full name)"><input className={inpCls} value={swipedBy} onChange={e => setSwipedBy(e.target.value)} placeholder="SURNAME last name" /></Field>
+            <Field label="Sample #"><input type="number" min="1" className={inpCls} value={sampleNumber} onChange={e => setSampleNumber(e.target.value)} /></Field>
+          </FormGrid2>
+          <Field label="Sample Location"><input className={inpCls} value={sampleLocation} onChange={e => setSampleLocation(e.target.value)} placeholder="e.g., Bench surface near fume hood" /></Field>
+          <Field label="Counting Instrument"><input className={inpCls} value={countingInstrument} onChange={e => setCountingInstrument(e.target.value)} /></Field>
+          <FormGrid2>
+            <Field label="Date of Counting"><input type="date" className={inpCls} value={dateOfCounting} onChange={e => setDateOfCounting(e.target.value)} /></Field>
+            <Field label="Counted by (full name)"><input className={inpCls} value={countedBy} onChange={e => setCountedBy(e.target.value)} placeholder="SURNAME last name" /></Field>
+          </FormGrid2>
+        </div>
         <ErrorBox msg={err} />
       </div>
     </Modal>
@@ -231,7 +263,7 @@ export function UsageModal({ source, onClose, onSubmit }: {
   const [err, setErr] = useState('');
   const submit = () => {
     const u = parseFloat(uci);
-    if (!date || !(u > 0)) return setErr('Date and a positive spent activity (µCi) are required.');
+    if (!date || !(u > 0)) return setErr('Date and a positive spent activity (microCi) are required.');
     onSubmit({ date, volume: volume.trim() || undefined, activityUCi: u, by: by.trim() || undefined, notes: notes.trim() || undefined });
   };
   return (
@@ -244,7 +276,7 @@ export function UsageModal({ source, onClose, onSubmit }: {
           <Field label="Volume Used"><input className={inpCls} value={volume} onChange={e => setVolume(e.target.value)} placeholder="e.g., 0.5 mL" /></Field>
         </FormGrid2>
         <FormGrid2>
-          <Field label="Activity Spent (µCi)" required><input type="number" min="0" step="any" className={inpCls} value={uci} onChange={e => setUci(e.target.value)} placeholder="micro-Ci" /></Field>
+          <Field label="Activity Spent (microCi)" required><input type="number" min="0" step="any" className={inpCls} value={uci} onChange={e => setUci(e.target.value)} placeholder="micro-Ci" /></Field>
           <Field label="Spent By"><input className={inpCls} value={by} onChange={e => setBy(e.target.value)} placeholder="Name" /></Field>
         </FormGrid2>
         <Field label="Notes"><textarea rows={2} className={inpCls} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Experiment / purpose" /></Field>
@@ -372,7 +404,7 @@ export function WasteFormModal({ waste, ruas, onClose, onSubmit }: {
     if (waste.some(w => w.tagNo === tag.trim())) return setErr('Tag number ' + tag.trim() + ' is already in use — each container tag must be unique.');
     if (!date) return setErr('Collection date is required.');
     if (!rua) return setErr('Select the RUA (department / location) the waste was collected from.');
-    if (isNaN(v) || v < 0) return setErr('Enter a valid estimated activity in µCi or MBq.');
+    if (isNaN(v) || v < 0) return setErr('Enter a valid estimated activity in microCi or MBq.');
     const auth = [...new Set((rua.groups || []).flatMap(g => isoNamesOf(g)))];
     if (!auth.includes(iso)) return setErr(iso + ' is not authorized in the RUA for ' + rua.spaceID + '. Authorized isotopes: ' + (auth.join(', ') || 'none') + '. Update the RUA first.');
     onSubmit({ tagNo: tag.trim(), wasteClass: wClass, form, isotope: iso, activityUCi: v, department: rua.department, spaceID: rua.spaceID, collectedDate: date, collectedBy: by.trim() || undefined, notes: notes.trim() || undefined });
@@ -408,7 +440,7 @@ export function WasteFormModal({ waste, ruas, onClose, onSubmit }: {
           <Field label="Location (Space ID)"><input readOnly className={inpCls + ' opacity-60'} value={rua ? rua.spaceID : ''} placeholder="Auto-filled from RUA" /></Field>
         </FormGrid2>
         <FormGrid2>
-          <Field label="Estimated Activity (µCi)" required>
+          <Field label="Estimated Activity (microCi)" required>
             <input type="number" step="0.01" min="0" className={inpCls} value={uci} placeholder="0.00"
               onChange={e => { setUci(e.target.value); const v = parseFloat(e.target.value); setMbq(isNaN(v) ? '' : (v * UCII_TO_MBQ).toFixed(4)); }} />
           </Field>
@@ -417,7 +449,7 @@ export function WasteFormModal({ waste, ruas, onClose, onSubmit }: {
               onChange={e => { setMbq(e.target.value); const v = parseFloat(e.target.value); setUci(isNaN(v) ? '' : (v / UCII_TO_MBQ).toFixed(2)); }} />
           </Field>
         </FormGrid2>
-        <Note>Enter either unit — the other converts automatically (1 µCi = {UCII_TO_MBQ} MBq).</Note>
+        <Note>Enter either unit — the other converts automatically (1 microCi = {UCII_TO_MBQ} MBq).</Note>
         <FormGrid2>
           <Field label="Collected By"><input className={inpCls} value={by} onChange={e => setBy(e.target.value)} /></Field>
           <Field label="Notes"><input className={inpCls} value={notes} onChange={e => setNotes(e.target.value)} placeholder="e.g., scintillation vials, gloves" /></Field>
@@ -447,7 +479,7 @@ export function DisposeModal({ container, onClose, onSubmit }: {
     <Modal title={<>Record Disposal — <span className="font-mono">{container.tagNo}</span></>} icon="📤" onClose={onClose}
       footer={<><BtnOutline onClick={onClose}>Cancel</BtnOutline><BtnPrimary onClick={submit}>Record Disposal</BtnPrimary></>}>
       <div className="grid gap-3">
-        <Note>{container.wasteClass} · {container.form} · {container.isotope} · {(container.activityUCi || 0).toFixed(2)} µCi ({((container.activityUCi || 0) * UCII_TO_MBQ).toFixed(4)} MBq) · collected {fmtDate(container.collectedDate)} from {container.spaceID}</Note>
+        <Note>{container.wasteClass} · {container.form} · {container.isotope} · {(container.activityUCi || 0).toFixed(2)} microCi ({((container.activityUCi || 0) * UCII_TO_MBQ).toFixed(4)} MBq) · collected {fmtDate(container.collectedDate)} from {container.spaceID}</Note>
         <FormGrid2>
           <Field label="Disposal Date" required><input type="date" className={inpCls} value={date} onChange={e => setDate(e.target.value)} /></Field>
           <Field label="Disposal Method" required>

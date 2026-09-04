@@ -18,7 +18,7 @@ export const SWIPE_INTERVAL_DAYS = 30;
 export const DOSE_CAUTION_LIMIT = 1.0;
 export const DOSE_CRITICAL_LIMIT = 5.0;
 export const LICENCE_ALERT_MONTHS = 4;
-export const UCII_TO_MBQ = 0.037; // 1 µCi = 0.037 MBq
+export const UCII_TO_MBQ = 0.037; // 1 microCi = 0.037 MBq
 export const RUA_ALERT_DAYS = 30; // RUAs are renewed annually — alert one month before expiry
 
 export const WASTE_CLASSES = ['Alpha', 'Beta', 'Gamma'] as const;
