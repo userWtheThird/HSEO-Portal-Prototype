@@ -1,0 +1,4 @@
+Title,ParamIDs
+Basic Microbiological,"[""pH"",""TURB"",""HPC"",""ECOLI"",""TC""]"
+Full Chemical,"[""pH"",""TURB"",""HPC"",""ECOLI"",""TC"",""LEG"",""PB"",""CU"",""F"",""N""]"
+Metals Panel,"[""PB"",""CU"",""NI"",""SB"",""AS"",""CD"",""CR"",""ZN""]"
