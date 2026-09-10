@@ -1,11 +1,11 @@
 // Personnel tab — hierarchical Department → PI → Team view
 import React, { useState } from 'react';
-import type { Person, Location } from '../../types';
+import type { IrpLocation, IrpPerson } from './seeds';
 import type { IrpRua } from '../../types';
 
 interface PersonnelViewProps {
-  persons: Person[];
-  locations: Location[];
+  persons: IrpPerson[];
+  locations: IrpLocation[];
   ruas: IrpRua[];
 }
 
@@ -61,7 +61,7 @@ export function PersonnelView({ persons, locations, ruas }: PersonnelViewProps) 
             const personMatch = persons.some(p => p.department === dept &&
               (p.name + ' ' + (p.title || '') + ' ' + (p.role || '')).toLowerCase().includes(q));
             const roomMatch = locations.some(l => l.department === dept &&
-              ((l as any).spaceID + ' ' + (l.building || '') + ' ' + (l.roomNumber || '')).toLowerCase().includes(q));
+              (l.spaceID + ' ' + (l.building || '') + ' ' + (l.roomNumber || '')).toLowerCase().includes(q));
             if (!personMatch && !roomMatch) return null;
           }
 
