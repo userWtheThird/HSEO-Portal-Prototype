@@ -289,6 +289,15 @@ export function AddRecordTab({ allSP, activeSP, allPM, S, formWt, setFormWt, for
       return next;
     });
   }
+  function applyPresetSel(idxStr: string) {
+    if (idxStr === '') return;
+    const preset = S.customPresets[parseInt(idxStr)];
+    if (!preset) return;
+    const fv: any = {};
+    preset.params.forEach((pid: string) => { fv[pid] = { tested: true, belowRL: false, value: '' }; });
+    setFormVals(fv);
+    toast('Applied preset: ' + preset.n);
+  }
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; if (!f) { setFormReportFile(null); return; }
     if (f.size > 5 * 1024 * 1024) { toast('File too large. Max 5MB.', 'error'); return; }
@@ -372,9 +381,15 @@ export function AddRecordTab({ allSP, activeSP, allPM, S, formWt, setFormWt, for
         <div>
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-xs font-bold text-slate-200">Test Results</h3>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               <button type="button" onClick={selectAllParams} className="text-[10px] text-cyan-400 hover:text-cyan-300 font-bold">Select All</button>
               <button type="button" onClick={markAllBelowRL} className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold">Mark All &lt;RL</button>
+              {S.customPresets && S.customPresets.length > 0 && (
+                <select defaultValue="" onChange={e => { applyPresetSel(e.target.value); e.target.value = ''; }} title="Apply a saved preset" className="text-[10px] bg-slate-950 border border-slate-800 text-slate-300 rounded px-1.5 py-0.5 font-bold cursor-pointer">
+                  <option value="">Preset: -- Choose --</option>
+                  {S.customPresets.map((p: PresetItem, i: number) => <option key={i} value={i}>{p.n}</option>)}
+                </select>
+              )}
             </div>
           </div>
           <p className="text-[10px] text-slate-500 mb-2">Fill in only tested parameters. Leave blank for those not included.</p>
@@ -629,7 +644,7 @@ export function LocationsTab({ S, allSP, locSearch, setLocSearch, locFwt, setLoc
 }
 
 // ══════════ PARAMETERS TAB ══════════
-export function ParametersTab({ S, allPM, paramSearch, setParamSearch, paramFcat, setParamFcat, showParamForm, setShowParamForm, paramEditId, paramForm, setParamForm, handleParamSubmit, startEditParam, delParam, getLim, showPresetForm, setShowPresetForm, presetEditIdx, setPresetEditIdx, presetForm, setPresetForm, handlePresetSubmit, save, toast, setFormVals }: any) {
+export function ParametersTab({ S, allPM, paramSearch, setParamSearch, paramFcat, setParamFcat, showParamForm, setShowParamForm, paramEditId, paramForm, setParamForm, handleParamSubmit, startEditParam, delParam, getLim, showPresetForm, setShowPresetForm, presetEditIdx, setPresetEditIdx, presetForm, setPresetForm, handlePresetSubmit, save, toast, setFormVals, setTab }: any) {
   const cats = useMemo(() => [...new Set(allPM.map((p: ParamDef) => p.c))].sort(), [allPM]);
   const filtered = useMemo(() => {
     const q = (paramSearch || '').toLowerCase();
@@ -648,7 +663,7 @@ export function ParametersTab({ S, allPM, paramSearch, setParamSearch, paramFcat
     const preset = S.customPresets[idx]; if (!preset) return;
     const fv: Record<string, any> = {};
     preset.params.forEach((pid: string) => { fv[pid] = { tested: true, belowRL: false, value: '' }; });
-    setFormVals(fv); toast('Applied preset: ' + preset.n + ' (open Add Record)');
+    setFormVals(fv); setTab('add'); toast('Applied preset: ' + preset.n);
   };
 
   return (
