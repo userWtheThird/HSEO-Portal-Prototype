@@ -54,6 +54,14 @@ function loadLS<T>(key: string, seed: T): T {
 }
 const saveLS = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* ignore */ } };
 
+// Keep legacy Radiation department labels aligned with the CHEM short code.
+const normalizeRadDept = <T extends { department?: string }>(rows: T[]): T[] =>
+  rows.map(r =>
+    r.department === 'Chemistry' || r.department === 'Department of Chemistry'
+      ? { ...r, department: 'CHEM' }
+      : r
+  );
+
 export default function RadiationModule(p: RadiationModuleProps) {
   const userName = p.currentUser && p.currentUser.name ? p.currentUser.name : 'Marcus Chen';
   const isAdmin = p.currentUser.role === 'superadmin' || p.currentUser.role === 'admin';
@@ -68,10 +76,10 @@ export default function RadiationModule(p: RadiationModuleProps) {
   const [alert, setAlert] = useState<AlertFilter>(null);
 
   // ── module-owned state (persisted) ──
-  const [ruas, setRuas] = useState<IrpRua[]>(() => loadLS(LS_KEYS.ruas, SEED_RUAS));
-  const [waste, setWaste] = useState<WasteContainer[]>(() => loadLS(LS_KEYS.waste, SEED_WASTE));
-  const [doses, setDoses] = useState<DoseReading[]>(() => loadLS(LS_KEYS.doses, SEED_DOSES));
-  const [roster, setRoster] = useState<DoseRosterEntry[]>(() => loadLS(LS_KEYS.doseRoster, SEED_DOSE_ROSTER));
+  const [ruas, setRuas] = useState<IrpRua[]>(() => normalizeRadDept(loadLS(LS_KEYS.ruas, SEED_RUAS)));
+  const [waste, setWaste] = useState<WasteContainer[]>(() => normalizeRadDept(loadLS(LS_KEYS.waste, SEED_WASTE)));
+  const [doses, setDoses] = useState<DoseReading[]>(() => normalizeRadDept(loadLS(LS_KEYS.doses, SEED_DOSES)));
+  const [roster, setRoster] = useState<DoseRosterEntry[]>(() => normalizeRadDept(loadLS(LS_KEYS.doseRoster, SEED_DOSE_ROSTER)));
   const [docs, setDocs] = useState<BoardDocument[]>(() => loadLS(LS_KEYS.docs, SEED_DOCS));
   useEffect(() => saveLS(LS_KEYS.ruas, ruas), [ruas]);
   useEffect(() => saveLS(LS_KEYS.waste, waste), [waste]);
@@ -338,7 +346,7 @@ export default function RadiationModule(p: RadiationModuleProps) {
       <div className="flex flex-wrap gap-1 border-b border-slate-800 pb-px">
         {TABS.map(t => (
           <button key={t.k} onClick={() => { setTab(t.k); setAlert(null); }}
-            className={`text-xs font-bold px-3.5 py-2 rounded-t-md border-b-2 transition-colors whitespace-nowrap ${tab === t.k ? 'border-amber-500 text-amber-400 bg-amber-500/5' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
+            className={`text-xs font-bold px-3.5 py-2 rounded-t-md border-b-2 transition-colors whitespace-nowrap ${tab === t.k ? 'border-amber-500 text-orange-400 bg-amber-500/5' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
             {t.label}
           </button>
         ))}
@@ -370,7 +378,7 @@ export default function RadiationModule(p: RadiationModuleProps) {
         <div className="flex gap-1.5">
           {([['sealed', 'Sealed Sources'], ['unsealed', 'Unsealed Sources'], ['apparatus', 'Irradiating Apparatus']] as [InvSub, string][]).map(([k, label]) => (
             <button key={k} onClick={() => { setInvSub(k); setSelSource(null); setAlert(null); }}
-              className={`text-xs font-bold px-3 py-1.5 rounded-md border transition-colors ${invSub === k ? 'bg-amber-700/20 border-amber-600/50 text-amber-400' : 'border-slate-800 text-slate-400 hover:border-slate-600'}`}>
+              className={`text-xs font-bold px-3 py-1.5 rounded-md border transition-colors ${invSub === k ? 'bg-amber-700/20 border-amber-600/50 text-orange-400' : 'border-slate-800 text-slate-400 hover:border-slate-600'}`}>
               {label}
             </button>
           ))}

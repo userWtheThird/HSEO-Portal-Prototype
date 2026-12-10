@@ -31,6 +31,10 @@ import {
   IeqComplaint
 } from '../types';
 
+// Only HSEO department staff holding the HSEO Management role can endorse reports.
+const isHseoManagement = (department: string, role: string) =>
+  department.trim().toUpperCase() === 'HSEO' && role.trim().toLowerCase() === 'hseo management';
+
 interface DirectoryTabProps {
   currentUser: AuthUser;
   locations: Location[];
@@ -201,6 +205,7 @@ export default function DirectoryTab({
   const [editPersStatus, setEditPersStatus] = useState<'Active' | 'Inactive'>('Active');
   const [editPersDso, setEditPersDso] = useState<'Yes' | 'No'>('No');
   const [editPersDwa, setEditPersDwa] = useState<'Yes' | 'No'>('No');
+  const [editPersEndorser, setEditPersEndorser] = useState<'Yes' | 'No'>('No');
 
   // Directory sorting & filtering state
   const [filterRole, setFilterRole] = useState<string>('All');
@@ -272,7 +277,8 @@ export default function DirectoryTab({
       title: editPersTitle,
       status: editPersStatus,
       dso: editPersDso,
-      dwa: editPersDwa
+      dwa: editPersDwa,
+      reportEndorser: isHseoManagement(editPersDept, editPersRole) ? editPersEndorser : undefined
     };
     onUpdatePerson(updated);
     setIsEditingPerson(false);
@@ -488,7 +494,7 @@ export default function DirectoryTab({
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs px-3 py-2 rounded-lg font-semibold transition shrink-0"
             >
-              <Upload className="h-3.5 w-3.5 text-amber-400" />
+              <Upload className="h-3.5 w-3.5 text-orange-400" />
               Upload CSV
             </button>
             <input
@@ -942,7 +948,7 @@ export default function DirectoryTab({
                       <div key={i.id} className="p-1.5 bg-slate-950/40 rounded text-[10px] border border-slate-800/50 flex justify-between items-center">
                         <span className="truncate text-slate-300 font-medium">{i.title}</span>
                         <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold ${
-                          i.status === 'completed' ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-900/30' : 'bg-amber-950/40 text-amber-500'
+                          i.status === 'completed' ? 'bg-emerald-950/40 text-emerald-400 border border-emerald-900/30' : 'bg-amber-950/40 text-orange-500'
                         }`}>{i.status.toUpperCase()}</span>
                       </div>
                     ))}
@@ -955,7 +961,7 @@ export default function DirectoryTab({
                 {/* Radiation Sources */}
                 <div className="space-y-2 pt-1">
                   <div className="flex items-center gap-1 text-xs font-bold text-slate-300 border-b border-slate-800 pb-1.5">
-                    <Radio className="h-4 w-4 text-amber-500" />
+                    <Radio className="h-4 w-4 text-orange-500" />
                     <span>Sealed Radiation Sources ({radiationSources.filter(r => r.locationId === selectedLoc.id).length})</span>
                   </div>
                   <div className="space-y-1.5 max-h-24 overflow-y-auto custom-scrollbar">
@@ -963,7 +969,7 @@ export default function DirectoryTab({
                       <div key={r.id} className="p-1.5 bg-slate-950/40 rounded text-[10px] border border-slate-800/50 flex flex-col gap-0.5">
                         <div className="flex justify-between">
                           <span className="font-bold text-slate-300">{r.sourceName}</span>
-                          <span className="text-amber-500 text-[9px] font-semibold">{r.isotope}</span>
+                          <span className="text-orange-500 text-[9px] font-semibold">{r.isotope}</span>
                         </div>
                         <div className="flex justify-between text-[9px] text-slate-500">
                           <span>Activity: {r.activity}</span>
@@ -1016,7 +1022,7 @@ export default function DirectoryTab({
                       <div key={log.id} className="p-1.5 bg-slate-950/40 rounded text-[10px] border border-slate-800/50 space-y-1">
                         <div className="flex justify-between text-[9px] font-bold text-slate-500">
                           <span>AIR TELEMETRY LOG</span>
-                          <span className={`text-[9px] ${log.ventilationStatus === 'optimal' ? 'text-emerald-400' : log.ventilationStatus === 'adequate' ? 'text-amber-500' : 'text-rose-400'}`}>{log.ventilationStatus.toUpperCase()}</span>
+                          <span className={`text-[9px] ${log.ventilationStatus === 'optimal' ? 'text-emerald-400' : log.ventilationStatus === 'adequate' ? 'text-orange-500' : 'text-rose-400'}`}>{log.ventilationStatus.toUpperCase()}</span>
                         </div>
                         <div className="grid grid-cols-2 gap-1.5 text-[9px] text-slate-400">
                           <span>CO2: <strong>{log.co2} ppm</strong></span>
@@ -1038,8 +1044,8 @@ export default function DirectoryTab({
                 <div>
                   <div className="flex gap-2">
                     <span className={`text-[8px] font-bold px-2 py-0.5 rounded border uppercase ${
-                      selectedPers.role === 'PI' 
-                        ? 'bg-amber-950/40 text-amber-500 border-amber-900/50' 
+                      selectedPers.role === 'PI'
+                        ? 'bg-amber-950/40 text-orange-500 border-amber-900/50'
                         : 'bg-indigo-950/40 text-indigo-400 border-indigo-900/50'
                     }`}>
                       {selectedPers.role === 'PI' ? 'Principal Investigator' : selectedPers.role}
@@ -1070,6 +1076,7 @@ export default function DirectoryTab({
                       setEditPersStatus(selectedPers.status || 'Active');
                       setEditPersDso(selectedPers.dso || 'No');
                       setEditPersDwa(selectedPers.dwa || 'No');
+                      setEditPersEndorser(selectedPers.reportEndorser || 'No');
                       setIsEditingPerson(true);
                     }}
                     className="text-xs bg-indigo-900/50 text-indigo-400 hover:bg-indigo-900 px-2 py-1 rounded transition border border-indigo-500/30 font-semibold"
@@ -1133,6 +1140,16 @@ export default function DirectoryTab({
                         <option value="Yes">Yes</option>
                       </select>
                     </div>
+                    {isHseoManagement(editPersDept, editPersRole) && (
+                      <div>
+                        <label className="block text-[10px] text-slate-400 uppercase font-bold mb-1">HSEO Report Endorser</label>
+                        <select value={editPersEndorser} onChange={e => setEditPersEndorser(e.target.value as 'Yes' | 'No')} className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1.5 focus:border-indigo-500 focus:outline-none">
+                          <option value="No">No</option>
+                          <option value="Yes">Yes — endorse inspection reports</option>
+                        </select>
+                        <p className="text-[9px] text-slate-500 mt-1">Endorsers can review, comment on, request revisions to and approve field-team inspection reports before issue.</p>
+                      </div>
+                    )}
                     <div>
                       <label className="block text-[10px] text-slate-400 uppercase font-bold mb-1">Status</label>
                       <select value={editPersStatus} onChange={e => setEditPersStatus(e.target.value as any)} className="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1.5 focus:border-indigo-500 focus:outline-none">
@@ -1174,6 +1191,14 @@ export default function DirectoryTab({
                     {selectedPers.dwa || 'No'}
                   </span>
                 </div>
+                {isHseoManagement(selectedPers.department, selectedPers.role) && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">HSEO Report Endorser:</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${selectedPers.reportEndorser === 'Yes' ? 'bg-purple-950/40 text-purple-300 border-purple-900/40' : 'bg-slate-950 text-slate-500 border-slate-800'}`}>
+                      {selectedPers.reportEndorser || 'No'}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Linkages stats and databases */}
@@ -1210,14 +1235,14 @@ export default function DirectoryTab({
                 {selectedPers.role === 'PI' && (
                   <div className="space-y-2 pt-1">
                     <div className="flex items-center gap-1 text-xs font-bold text-slate-300 border-b border-slate-800 pb-1.5">
-                      <Radio className="h-4 w-4 text-amber-500 animate-pulse" />
+                      <Radio className="h-4 w-4 text-orange-500 animate-pulse" />
                       <span>Radiation Safety Custodian ({radiationSources.filter(r => r.piId === selectedPers.id).length})</span>
                     </div>
                     <div className="space-y-1.5 max-h-24 overflow-y-auto custom-scrollbar">
                       {radiationSources.filter(r => r.piId === selectedPers.id).map(r => (
                         <div key={r.id} className="p-1.5 bg-slate-950/40 rounded text-[10px] border border-slate-800/50 flex justify-between items-center">
                           <span className="text-slate-300 font-semibold truncate">{r.sourceName}</span>
-                          <span className="text-[9px] font-bold text-amber-500 bg-amber-950/30 px-1.5 py-0.5 rounded">{r.isotope}</span>
+                          <span className="text-[9px] font-bold text-orange-500 bg-amber-950/30 px-1.5 py-0.5 rounded">{r.isotope}</span>
                         </div>
                       ))}
                       {radiationSources.filter(r => r.piId === selectedPers.id).length === 0 && (
@@ -1256,7 +1281,7 @@ export default function DirectoryTab({
                     {inspections.filter(i => i.piId === selectedPers.id).map(i => (
                       <div key={i.id} className="p-1.5 bg-slate-950/40 rounded text-[10px] border border-slate-800/50 flex justify-between items-center">
                         <span className="truncate text-slate-300 font-medium">{i.title}</span>
-                        <span className={`text-[8px] font-extrabold uppercase px-1.5 rounded ${i.status === 'completed' ? 'text-emerald-400 bg-emerald-950/30' : 'text-amber-500 bg-amber-950/30'}`}>{i.status}</span>
+                        <span className={`text-[8px] font-extrabold uppercase px-1.5 rounded ${i.status === 'completed' ? 'text-emerald-400 bg-emerald-950/30' : 'text-orange-500 bg-amber-950/30'}`}>{i.status}</span>
                       </div>
                     ))}
                     {inspections.filter(i => i.piId === selectedPers.id).length === 0 && (

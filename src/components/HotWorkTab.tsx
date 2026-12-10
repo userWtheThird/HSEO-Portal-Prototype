@@ -176,7 +176,7 @@ export default function HotWorkTab({
             const isSelected = permit.id === selectedPermitId;
             
             let statusColor = 'bg-slate-800 text-slate-400';
-            if (permit.status === 'draft') statusColor = 'bg-amber-500/10 text-amber-400 border border-amber-500/25';
+            if (permit.status === 'draft') statusColor = 'bg-amber-500/10 text-orange-400 border border-amber-500/25';
             else if (permit.status === 'approved') statusColor = 'bg-blue-500/10 text-blue-400 border border-blue-500/25';
             else if (permit.status === 'active') statusColor = 'bg-rose-500/10 text-rose-400 border border-rose-500/30';
             else if (permit.status === 'completed') statusColor = 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25';
@@ -379,7 +379,7 @@ export default function HotWorkTab({
 
               {/* Status workflow banner */}
               {selectedPermit.status === 'draft' && (
-                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-400 text-xs flex items-start gap-2">
+                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/25 text-orange-400 text-xs flex items-start gap-2">
                   <AlertTriangle className="h-4.5 w-4.5 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold">Awaiting Supervisor Sign-Off</span>

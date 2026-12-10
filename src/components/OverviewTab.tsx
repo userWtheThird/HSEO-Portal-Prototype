@@ -15,7 +15,7 @@ import {
   CalendarClock,
   Radio
 } from 'lucide-react';
-import { User, AuditLog, Inspection, HotWorkPermit, WaterLog, IeqSample, ExposureRecord, InspectionWindow, Location, Person, RadiationSource } from '../types';
+import { User, AuditLog, Inspection, HotWorkPermit, WaterLog, IeqSample, ExposureRecord, Location, Person, RadiationSource } from '../types';
 
 interface OverviewTabProps {
   currentUser: User;
@@ -25,10 +25,11 @@ interface OverviewTabProps {
   waterLogs: WaterLog[];
   ieqSamples: IeqSample[];
   exposureRecords: ExposureRecord[];
-  inspectionWindows?: InspectionWindow[];
   locations?: Location[];
   persons?: Person[];
   radiationSources?: RadiationSource[];
+  actionWarnings?: { text: string; tone: 'amber' | 'rose' | 'emerald' | 'sky' }[];
+  notifications?: string[];
   onQuickNavigate: (tabId: string) => void;
 }
 
@@ -40,10 +41,11 @@ export default function OverviewTab({
   waterLogs,
   ieqSamples,
   exposureRecords,
-  inspectionWindows = [],
   locations = [],
   persons = [],
   radiationSources = [],
+  actionWarnings = [],
+  notifications = [],
   onQuickNavigate,
 }: OverviewTabProps) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -135,7 +137,11 @@ export default function OverviewTab({
       
       // Locations needing inspection (active, not scheduled, not completed) - only for assigned departments
       const scheduledLocIds = new Set(
-        inspections.filter(i => i.inspectionStatus === 'scheduled' || i.inspectionStatus === 'ready_to_go').map(i => i.locationId)
+        inspections.filter(i =>
+          i.inspectionStatus === 'scheduled' ||
+          i.inspectionStatus === 'drafting_report' ||
+          i.inspectionStatus === 'report_due'
+        ).map(i => i.locationId)
       );
       const needsInspectionCount = locations.filter(l => {
         if (l.status !== 'Active') return false;
@@ -150,16 +156,6 @@ export default function OverviewTab({
       }).length;
       if (needsInspectionCount > 0) {
         items.push({ type: 'inspection', label: 'Locations Needing Inspection', count: needsInspectionCount, tab: 'inspections', urgent: true });
-      }
-
-      // Open booking windows for assigned departments only
-      const openWindowsCount = inspectionWindows.filter(w => {
-        if (w.status !== 'open') return false;
-        if (assignedDepts.length > 0 && !assignedDepts.includes(w.department)) return false;
-        return true;
-      }).length;
-      if (openWindowsCount > 0) {
-        items.push({ type: 'booking', label: 'Open Booking Windows', count: openWindowsCount, tab: 'inspections', urgent: false });
       }
 
       // Irradiating apparatus with expiring/expired licences in assigned departments
@@ -196,7 +192,7 @@ export default function OverviewTab({
       if (a.urgent !== b.urgent) return a.urgent ? -1 : 1;
       return b.count - a.count;
     });
-  }, [currentUser.role, inspections, locations, inspectionWindows, permits, waterLogs, radiationSources]);
+  }, [currentUser.role, inspections, locations, permits, waterLogs, radiationSources]);
 
   return (
     <div className="space-y-6">
@@ -241,40 +237,85 @@ export default function OverviewTab({
         </div>
       </div>
 
-      {/* Needs Your Attention Section */}
-      {attentionItems.length > 0 && (
+      {/* Your Work List — attention items + active action warnings */}
+      {(attentionItems.length > 0 || actionWarnings.length > 0 || notifications.length > 0) && (
         <div className="bg-slate-900 border border-amber-900/30 rounded-xl p-5">
-          <h2 className="text-sm font-bold text-amber-200 tracking-wider uppercase flex items-center gap-2 mb-4">
-            <AlertTriangle className="text-amber-400 h-4 w-4" />
-            Needs Your Attention
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {attentionItems.map((item, idx) => (
-              <button
-                key={idx}
-                onClick={() => onQuickNavigate(item.tab)}
-                className={`bg-slate-800/50 border rounded-xl p-4 text-left transition hover:border-amber-500/40 ${
-                  item.urgent ? 'border-amber-500/30' : 'border-slate-700'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="text-2xl font-bold text-slate-100">{item.count}</div>
-                  {item.urgent && (
-                    <span className="flex h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-                  )}
-                </div>
-                <div className="text-xs font-semibold text-slate-300 mt-2">{item.label}</div>
-                <div className="text-[10px] text-slate-500 mt-1 flex items-center gap-1">
-                  {item.type === 'inspection' && <ClipboardList className="h-3 w-3" />}
-                  {item.type === 'booking' && <CalendarClock className="h-3 w-3" />}
-                  {item.type === 'permit' && <ShieldAlert className="h-3 w-3" />}
-                  {item.type === 'water' && <Activity className="h-3 w-3" />}
-                  {item.type === 'radiation' && <Radio className="h-3 w-3" />}
-                  <span>Click to view</span>
-                </div>
-              </button>
-            ))}
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h2 className="text-sm font-bold text-orange-400 tracking-wider uppercase flex items-center gap-2">
+              <ClipboardList className="text-orange-400 h-4 w-4" />
+              Your Work List
+            </h2>
+            {(actionWarnings.length + notifications.length) > 0 && (
+              <span className="text-[10px] font-mono text-slate-500">
+                {actionWarnings.length + notifications.length} active warning{actionWarnings.length + notifications.length === 1 ? '' : 's'}
+              </span>
+            )}
           </div>
+
+          {attentionItems.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {attentionItems.map((item, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => onQuickNavigate(item.tab)}
+                  className={`bg-slate-800/50 border rounded-xl p-4 text-left transition hover:border-amber-500/40 ${
+                    item.urgent ? 'border-amber-500/30' : 'border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="text-2xl font-bold text-slate-100">{item.count}</div>
+                    {item.urgent && (
+                      <span className="flex h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+                    )}
+                  </div>
+                  <div className="text-xs font-semibold text-slate-300 mt-2">{item.label}</div>
+                  <div className="text-[10px] text-slate-500 mt-1 flex items-center gap-1">
+                    {item.type === 'inspection' && <ClipboardList className="h-3 w-3" />}
+                    {item.type === 'booking' && <CalendarClock className="h-3 w-3" />}
+                    {item.type === 'permit' && <ShieldAlert className="h-3 w-3" />}
+                    {item.type === 'water' && <Activity className="h-3 w-3" />}
+                    {item.type === 'radiation' && <Radio className="h-3 w-3" />}
+                    <span>Click to view</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {(actionWarnings.length > 0 || notifications.length > 0) && (
+            <div className={attentionItems.length > 0 ? 'mt-4' : ''}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active action warnings</span>
+                <span className="text-[10px] font-mono text-slate-600">{actionWarnings.length + notifications.length}</span>
+              </div>
+              <div className="space-y-1.5">
+                {actionWarnings.map((warning, idx) => (
+                  <button
+                    key={`wf_${idx}`}
+                    onClick={() => onQuickNavigate('inspections')}
+                    className={`w-full text-left px-3 py-2 rounded-lg border text-[11px] flex items-start gap-2 transition hover:brightness-110 ${
+                      warning.tone === 'rose' ? 'bg-rose-950/30 border-rose-900/40 text-rose-200' :
+                      warning.tone === 'emerald' ? 'bg-emerald-950/30 border-emerald-900/40 text-emerald-200' :
+                      warning.tone === 'sky' ? 'bg-sky-950/30 border-sky-900/40 text-sky-200' :
+                      'bg-amber-950/30 border-amber-900/40 text-orange-200'
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full shrink-0 mt-1.5 ${
+                      warning.tone === 'rose' ? 'bg-rose-400' : warning.tone === 'emerald' ? 'bg-emerald-400' : warning.tone === 'sky' ? 'bg-sky-400' : 'bg-amber-400'
+                    }`} />
+                    <span>{warning.text}</span>
+                    <span className="ml-auto text-[9px] text-slate-500 shrink-0">Open</span>
+                  </button>
+                ))}
+                {notifications.map((note, idx) => (
+                  <div key={`note_${idx}`} className="px-3 py-2 rounded-lg bg-slate-800/40 border border-slate-800 text-[11px] text-slate-300 flex items-start gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0 mt-1.5" />
+                    <span>{note}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -349,7 +390,7 @@ export default function OverviewTab({
               <Activity className="h-5 w-5" />
             </div>
             {criticalWaterLogs > 0 ? (
-              <span className="text-xs bg-amber-500/15 text-amber-400 font-medium px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
+              <span className="text-xs bg-amber-500/15 text-orange-400 font-medium px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
                 <AlertTriangle className="h-3 w-3" />
                 {criticalWaterLogs} Alerts
               </span>
@@ -459,7 +500,7 @@ export default function OverviewTab({
             { label: 'Hot Work Permits', count: activityCounts.permits, numClass: 'text-2xl font-bold text-rose-400', borderClass: 'hover:border-rose-500/40', tab: 'hotwork' },
             { label: 'Water Sanitation', count: activityCounts.water, numClass: 'text-2xl font-bold text-cyan-400', borderClass: 'hover:border-cyan-500/40', tab: 'water' },
             { label: 'IEQ Samples', count: activityCounts.ieq, numClass: 'text-2xl font-bold text-emerald-400', borderClass: 'hover:border-emerald-500/40', tab: 'ieq' },
-            { label: 'Exposure Records', count: activityCounts.exposure, numClass: 'text-2xl font-bold text-amber-400', borderClass: 'hover:border-amber-500/40', tab: 'exposure' },
+            { label: 'Exposure Records', count: activityCounts.exposure, numClass: 'text-2xl font-bold text-orange-400', borderClass: 'hover:border-amber-500/40', tab: 'exposure' },
             { label: 'Total', count: activityTotal, numClass: 'text-2xl font-bold text-slate-300', borderClass: 'hover:border-slate-500/40', tab: '' },
           ].map((item) => (
             <button
@@ -516,7 +557,7 @@ export default function OverviewTab({
             <div>
               <div className="flex justify-between text-xs font-medium mb-1.5">
                 <span className="text-slate-300">Hot Work Permits Controls</span>
-                <span className="text-amber-400 font-bold">{Math.round(permitFactor)}%</span>
+                <span className="text-orange-400 font-bold">{Math.round(permitFactor)}%</span>
               </div>
               <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
                 <div className="h-full bg-amber-500" style={{ width: `${permitFactor}%` }} />
@@ -555,7 +596,7 @@ export default function OverviewTab({
           </div>
 
           <div className="mt-5 p-3 rounded-lg bg-slate-800/50 border border-slate-700/50 flex items-start gap-3">
-            <ShieldAlert className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+            <ShieldAlert className="h-5 w-5 text-orange-400 shrink-0 mt-0.5" />
             <div className="text-[11px] text-slate-400">
               <strong className="text-slate-300">Audit Alert:</strong> System detected outstanding leak test for Cesium-137 calibration source in Wing D and a low pH log at the chemistry lab discharge line. Resolving these items improves rating.
             </div>
@@ -603,10 +644,10 @@ export default function OverviewTab({
               filteredLogs.map((log) => {
                 let programBadgeColor = 'bg-slate-800 text-slate-300';
                 if (log.program === 'Hot Work') programBadgeColor = 'bg-rose-500/15 text-rose-400 border border-rose-500/25';
-                else if (log.program === 'Radiation') programBadgeColor = 'bg-amber-500/15 text-amber-400 border border-amber-500/25';
+                else if (log.program === 'Radiation') programBadgeColor = 'bg-amber-500/15 text-orange-400 border border-amber-500/25';
                 else if (log.program === 'Laser') programBadgeColor = 'bg-purple-500/15 text-purple-400 border border-purple-500/25';
                 else if (log.program === 'Inspection') programBadgeColor = 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/25';
-                else if (log.program === 'Hazardous Waste') programBadgeColor = 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/25';
+                else if (log.program === 'Hazardous Waste') programBadgeColor = 'bg-yellow-500/15 text-orange-400 border border-yellow-500/25';
                 else if (log.program === 'Water Sanitation') programBadgeColor = 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/25';
                 else if (log.program === 'IEQ') programBadgeColor = 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25';
 

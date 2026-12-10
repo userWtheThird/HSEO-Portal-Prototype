@@ -32,7 +32,7 @@ export function WasteView(p: WasteProps) {
       <div className="flex flex-wrap gap-1.5">
         {([['collected', '🛢 In Storage'], ['disposed', '📤 Disposal Records'], ['summary', '📊 Waste Summary']] as [WasteSub, string][]).map(([k, label]) => (
           <button key={k} onClick={() => p.onSub(k)}
-            className={`text-xs font-bold px-3 py-1.5 rounded-md border transition-colors ${sub === k ? 'bg-amber-700/20 border-amber-600/50 text-amber-400' : 'border-slate-800 text-slate-400 hover:border-slate-600'}`}>
+            className={`text-xs font-bold px-3 py-1.5 rounded-md border transition-colors ${sub === k ? 'bg-amber-700/20 border-amber-600/50 text-orange-400' : 'border-slate-800 text-slate-400 hover:border-slate-600'}`}>
             {label}
           </button>
         ))}
@@ -242,7 +242,7 @@ function SummaryView({ waste }: { waste: WasteContainer[] }) {
               <button key={label} onClick={() => preset(f, t)}
                 className={`text-[11px] font-bold px-2.5 py-1 rounded-md border transition-colors ${
                   dateFrom === f && dateTo === t
-                    ? 'bg-amber-700/20 border-amber-600/50 text-amber-400'
+                    ? 'bg-amber-700/20 border-amber-600/50 text-orange-400'
                     : 'border-slate-800 text-slate-400 hover:border-slate-600'
                 }`}>{label}</button>
             ))}
@@ -268,7 +268,7 @@ function SummaryView({ waste }: { waste: WasteContainer[] }) {
                       <td className={td + ' ' + mono}>{fmtUCi(r.cu)}</td>
                       <td className={td}>{r.dn}</td>
                       <td className={td + ' ' + mono}>{fmtUCi(r.du)}</td>
-                      <td className={td + ' ' + mono + (r.sn > 0 ? ' text-amber-400 font-semibold' : '')}>{r.sn}</td>
+                      <td className={td + ' ' + mono + (r.sn > 0 ? ' text-orange-400 font-semibold' : '')}>{r.sn}</td>
                       <td className={td + ' ' + mono}>{(remainU * UCII_TO_MBQ).toFixed(3)}</td>
                     </tr>
                   );

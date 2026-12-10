@@ -41,7 +41,7 @@ export const ALERT_LABEL: Record<Exclude<AlertFilter, null>, string> = {
 export function AlertBanner({ alert, count, onClear }: { alert: Exclude<AlertFilter, null>; count: number; onClear: () => void }) {
   return (
     <div className="flex items-center gap-3 bg-amber-500/10 border border-amber-600/40 rounded-lg px-4 py-2.5">
-      <span className="text-xs font-bold text-amber-400">Showing {count} flagged item{count === 1 ? '' : 's'} — {ALERT_LABEL[alert]}</span>
+      <span className="text-xs font-bold text-orange-400">Showing {count} flagged item{count === 1 ? '' : 's'} — {ALERT_LABEL[alert]}</span>
       <button className="text-xs text-slate-400 hover:text-slate-200" onClick={onClear}>Show all ✕</button>
     </div>
   );
@@ -152,7 +152,7 @@ export function InventoryView(p: InventoryProps) {
         <div className="flex gap-1.5">
           {(['list', 'quarterly', 'summary'] as const).map(k => (
             <button key={k} onClick={() => p.onUSub(k)}
-              className={`text-xs font-bold px-3 py-1.5 rounded-md border transition-colors ${uSub === k ? 'bg-amber-700/20 border-amber-600/50 text-amber-400' : 'border-slate-800 text-slate-400 hover:border-slate-600'}`}>
+              className={`text-xs font-bold px-3 py-1.5 rounded-md border transition-colors ${uSub === k ? 'bg-amber-700/20 border-amber-600/50 text-orange-400' : 'border-slate-800 text-slate-400 hover:border-slate-600'}`}>
               {k === 'list' ? 'Source List' : k === 'quarterly' ? 'Quarterly Report' : 'Location Summary'}
             </button>
           ))}
@@ -172,7 +172,7 @@ export function InventoryView(p: InventoryProps) {
             {/* sealed batch bar */}
             {sub === 'sealed' && sel.length > 0 && (
               <div className="flex items-center gap-3 bg-amber-500/10 border border-amber-600/40 rounded-lg px-4 py-2.5">
-                <span className="text-xs font-bold text-amber-400">{sel.length} selected</span>
+                <span className="text-xs font-bold text-orange-400">{sel.length} selected</span>
                 <BtnGreen onClick={batchCheck}>✔ Mark Inventory Checked</BtnGreen>
                 <button className="text-xs text-slate-400 hover:text-slate-200" onClick={() => setSel([])}>Clear</button>
               </div>
@@ -334,7 +334,7 @@ function ApparatusDetail({ s, ...p }: InventoryProps & { s: RadiationSource }) {
         <SectionTitle>Apparatus Lifecycle</SectionTitle>
         <div className="flex gap-1.5">
           {steps.map((x, i) => (
-            <div key={x.k} className={`flex-1 text-center text-[10px] font-bold uppercase tracking-wide rounded-md px-1 py-1.5 border ${i <= idx ? 'bg-amber-700/20 border-amber-600/50 text-amber-400' : 'border-slate-800 text-slate-600'}`}>{x.label}</div>
+            <div key={x.k} className={`flex-1 text-center text-[10px] font-bold uppercase tracking-wide rounded-md px-1 py-1.5 border ${i <= idx ? 'bg-amber-700/20 border-amber-600/50 text-orange-400' : 'border-slate-800 text-slate-600'}`}>{x.label}</div>
           ))}
         </div>
         <KV k="Equipment"><span className="text-slate-100 font-semibold">{s.equipmentDescription}</span></KV>
@@ -435,7 +435,7 @@ function UnsealedDetail({ s, ruas, ...p }: InventoryProps & { s: RadiationSource
       </Card>
       <Card className="p-4 grid gap-3">
         <SectionTitle>Usage Log</SectionTitle>
-        <KV k="Remaining (est.)"><span className="font-mono font-bold text-amber-400">{fmtUCi(remaining)} microCi</span> <span className="text-slate-500">({(remaining * UCII_TO_MBQ).toFixed(2)} MBq)</span></KV>
+        <KV k="Remaining (est.)"><span className="font-mono font-bold text-orange-400">{fmtUCi(remaining)} microCi</span> <span className="text-slate-500">({(remaining * UCII_TO_MBQ).toFixed(2)} MBq)</span></KV>
         {spent > 0 && <KV k="Total spent"><span className="font-mono">{fmtUCi(spent)} microCi</span></KV>}
         <HistoryList items={(s.usageLog || []).map(u => (
           <span key={u.id}>{fmtDate(u.date)} — <span className="font-mono">{fmtUCi(u.activityUCi)} microCi</span>{u.volume ? ' (' + u.volume + ')' : ''}{u.by ? ' by ' + u.by : ''}{u.notes ? <span className="text-slate-500"> — {u.notes}</span> : null}</span>
@@ -531,7 +531,7 @@ function SummaryView({ sources }: { sources: RadiationSource[] }) {
                 <tr>
                   <td className={td + ' font-bold text-slate-100'}>Total (microCi)</td>
                   {d.isotopes.map(i => <td key={i} className={td + ' ' + mono + ' font-bold text-slate-100'}>{fmtUCi(d.isoTotals[i])}</td>)}
-                  <td className={td + ' ' + mono + ' font-bold text-amber-400'}>{fmtUCi(d.grand)}</td>
+                  <td className={td + ' ' + mono + ' font-bold text-orange-400'}>{fmtUCi(d.grand)}</td>
                 </tr>
               </tbody>
             </table>

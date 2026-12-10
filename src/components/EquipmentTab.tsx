@@ -91,7 +91,7 @@ export default function EquipmentTab({
   const statusBadge = (status: Equipment['status']) => {
     const styles: Record<string, string> = {
       'Active': 'bg-emerald-950/40 text-emerald-400 border-emerald-900/30',
-      'Calibration Due': 'bg-amber-950/40 text-amber-400 border-amber-900/30',
+      'Calibration Due': 'bg-amber-950/40 text-orange-400 border-amber-900/30',
       'Out for calibration': 'bg-blue-950/40 text-blue-400 border-blue-900/30',
       'Out of Service': 'bg-rose-950/40 text-rose-400 border-rose-900/30'
     };
@@ -113,7 +113,7 @@ export default function EquipmentTab({
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <span className="text-[10px] text-amber-400 font-bold uppercase tracking-wider block">Equipment Registry</span>
+          <span className="text-[10px] text-orange-400 font-bold uppercase tracking-wider block">Equipment Registry</span>
           <span className="text-xs text-slate-300">Managing {equipment.length} instruments & monitoring devices.</span>
         </div>
         <div className="flex gap-2 items-center">
@@ -137,7 +137,7 @@ export default function EquipmentTab({
         <form onSubmit={handleAdd} className="bg-slate-900 border border-amber-500/20 rounded-xl p-5 space-y-4 shadow-xl">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
-              <Package className="h-4 w-4 text-amber-400" /> Register New Equipment
+              <Package className="h-4 w-4 text-orange-400" /> Register New Equipment
             </h3>
             <button type="button" onClick={() => setShowAddForm(false)} className="text-slate-400 hover:text-slate-200">
               <X className="h-4 w-4" />
@@ -209,7 +209,7 @@ export default function EquipmentTab({
           <form onSubmit={handleEdit} className="bg-slate-900 border border-amber-500/20 rounded-xl p-5 space-y-4 shadow-xl max-w-2xl w-full">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
-                <Edit className="h-4 w-4 text-amber-400" /> Edit Equipment
+                <Edit className="h-4 w-4 text-orange-400" /> Edit Equipment
               </h3>
               <button type="button" onClick={() => setEditingEq(null)} className="text-slate-400 hover:text-slate-200">
                 <X className="h-4 w-4" />
@@ -297,7 +297,7 @@ export default function EquipmentTab({
                 <tr key={eq.id} className="hover:bg-slate-800/20 transition">
                   <td className="px-4 py-3 font-semibold text-slate-100">{eq.name}</td>
                   <td className="px-4 py-3">
-                    <span className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-950 border border-slate-800 text-amber-400 font-mono">
+                    <span className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-950 border border-slate-800 text-orange-400 font-mono">
                       {eq.category}
                     </span>
                   </td>
@@ -308,7 +308,7 @@ export default function EquipmentTab({
                   <td className="px-4 py-3 text-center">{statusBadge(eq.status)}</td>
                   <td className="px-4 py-3 text-center">
                     <div className="flex items-center justify-center gap-1">
-                      <button onClick={() => startEdit(eq)} className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-amber-400 transition">
+                      <button onClick={() => startEdit(eq)} className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-orange-400 transition">
                         <Edit className="h-3.5 w-3.5" />
                       </button>
                       <button onClick={() => handleDelete(eq)} className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-rose-400 transition">

@@ -99,7 +99,7 @@ export default function IeqTab({
   // Helpers
   const getReadingColor = (value: number, param: IeqParameter) => {
     if (value > param.safeThreshold) return 'text-rose-400';
-    if (value > param.safeThreshold * 0.8) return 'text-amber-400';
+    if (value > param.safeThreshold * 0.8) return 'text-orange-400';
     return 'text-emerald-400';
   };
 
@@ -108,7 +108,7 @@ export default function IeqTab({
       case 'pass':
         return 'bg-emerald-950/40 text-emerald-400 border-emerald-900/30';
       case 'action_required':
-        return 'bg-amber-950/40 text-amber-400 border-amber-900/30';
+        return 'bg-amber-950/40 text-orange-400 border-amber-900/30';
       case 'fail':
         return 'bg-rose-950/40 text-rose-400 border-rose-900/30';
     }
@@ -575,7 +575,7 @@ export default function IeqTab({
                             setEditParamUnit(param.unit);
                             setEditParamThreshold(String(param.safeThreshold));
                           }}
-                          className="p-1.5 rounded-lg bg-slate-800/60 hover:bg-amber-600/20 hover:text-amber-400 text-slate-500 transition border border-slate-700/50 hover:border-amber-600/40"
+                          className="p-1.5 rounded-lg bg-slate-800/60 hover:bg-amber-600/20 hover:text-orange-400 text-slate-500 transition border border-slate-700/50 hover:border-amber-600/40"
                           title="Edit parameter"
                         >
                           <Edit className="h-3 w-3" />
@@ -809,7 +809,7 @@ export default function IeqTab({
           <div className="bg-slate-900 border border-amber-600/30 rounded-xl p-6 w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
               <div className="flex items-center gap-2">
-                <Edit className="h-4 w-4 text-amber-500" />
+                <Edit className="h-4 w-4 text-orange-500" />
                 <h3 className="text-sm font-bold text-slate-100">Edit Parameter</h3>
               </div>
               <button onClick={() => setEditingParam(null)} className="text-slate-500 hover:text-slate-300 p-1">

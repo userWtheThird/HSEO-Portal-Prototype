@@ -48,7 +48,7 @@ export function DocumentsView(p: DocumentsProps) {
             <div className="flex gap-1.5">
               {([['all', 'All'], ['sealed', 'Sealed Sources'], ['apparatus', 'Irradiating Apparatus']] as [LicFilter, string][]).map(([k, label]) => (
                 <button key={k} onClick={() => setLicFilter(k)}
-                  className={`text-xs font-bold px-3 py-1.5 rounded-md border transition-colors ${licFilter === k ? 'bg-amber-700/20 border-amber-600/50 text-amber-400' : 'border-slate-800 text-slate-400 hover:border-slate-600'}`}>
+                  className={`text-xs font-bold px-3 py-1.5 rounded-md border transition-colors ${licFilter === k ? 'bg-amber-700/20 border-amber-600/50 text-orange-400' : 'border-slate-800 text-slate-400 hover:border-slate-600'}`}>
                   {label}
                 </button>
               ))}
@@ -90,7 +90,7 @@ export function DocumentsView(p: DocumentsProps) {
               </div>
             )}
             <Note>Decommissioned apparatus are removed from the register — their licence history remains on the inventory record. Multiple sources may share the same licence number (e.g., a site licence covering several sealed sources).</Note>
-            {fileMsg && <div className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-md px-3 py-2">{fileMsg}</div>}
+            {fileMsg && <div className="text-[11px] text-orange-400 bg-amber-500/10 border border-amber-500/20 rounded-md px-3 py-2">{fileMsg}</div>}
           </>
         )}
       </Card>

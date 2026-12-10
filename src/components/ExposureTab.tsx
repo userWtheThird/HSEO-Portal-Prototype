@@ -132,7 +132,7 @@ export default function ExposureTab({
     const styles: Record<string, string> = {
       'Compliant': 'bg-emerald-950/40 text-emerald-400 border-emerald-900/30',
       'Exceedance': 'bg-rose-950/40 text-rose-400 border-rose-900/30',
-      'Pending': 'bg-amber-950/40 text-amber-400 border-amber-900/30'
+      'Pending': 'bg-amber-950/40 text-orange-400 border-amber-900/30'
     };
     return <span className={`inline-flex px-1.5 py-0.5 rounded text-[9px] uppercase font-bold border ${styles[status]}`}>{status}</span>;
   };
@@ -481,9 +481,9 @@ export default function ExposureTab({
                     {record.followUp && (
                       <div className="border-t border-slate-800 pt-3">
                         <span className="block text-[10px] text-slate-500 uppercase font-bold mb-1 flex items-center gap-1">
-                          <AlertTriangle className="h-3 w-3 text-amber-400" /> Follow-up
+                          <AlertTriangle className="h-3 w-3 text-orange-400" /> Follow-up
                         </span>
-                        <p className="text-[11px] text-amber-300/80">{record.followUp}</p>
+                        <p className="text-[11px] text-orange-300/80">{record.followUp}</p>
                       </div>
                     )}
 

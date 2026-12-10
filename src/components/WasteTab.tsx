@@ -104,7 +104,7 @@ export default function WasteTab({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div>
             <h2 className="text-sm font-bold text-slate-200 tracking-wider uppercase flex items-center gap-2">
-              <Trash2 className="text-yellow-500 h-4 w-4" />
+              <Trash2 className="text-orange-500 h-4 w-4" />
               Hazardous Waste Pickup logs
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">Tracking EPA regulatory compliance, generator manifests and disposal status chains.</p>
@@ -124,7 +124,7 @@ export default function WasteTab({
             let statusColor = 'bg-slate-800 text-slate-400';
             let barWidth = 'w-1/3';
             if (req.status === 'pending_pickup') {
-              statusColor = 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
+              statusColor = 'bg-amber-500/10 text-orange-400 border border-amber-500/20';
               barWidth = 'w-1/3 bg-amber-500';
             } else if (req.status === 'in_transit') {
               statusColor = 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20';
@@ -263,7 +263,7 @@ export default function WasteTab({
           /* CHEMICAL COMPATIBILITY TOOL */
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 text-left">
             <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider mb-4 flex items-center gap-1.5">
-              <RefreshCw className="h-4 w-4 text-yellow-500 shrink-0" />
+              <RefreshCw className="h-4 w-4 text-orange-500 shrink-0" />
               Co-Storage Compatibility Matrix
             </h3>
 
@@ -337,7 +337,7 @@ export default function WasteTab({
 
         <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl text-left">
           <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider mb-2 flex items-center gap-1">
-            <FileText className="h-4 w-4 text-yellow-500" /> EPA RCRA Manifests
+            <FileText className="h-4 w-4 text-orange-500" /> EPA RCRA Manifests
           </h4>
           <p className="text-xs text-slate-400 leading-relaxed">
             All hazardous waste leaving the facility must travel with an EPA-approved uniform hazardous waste manifest (Form 8700-22) for strict cradle-to-grave tracking.

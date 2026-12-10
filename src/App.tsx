@@ -27,8 +27,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   UserCheck,
-  CalendarClock,
-  ArrowLeft,
   Settings,
   UserCog,
   FileText
@@ -53,10 +51,11 @@ import {
   IeqSample,
   Equipment,
   ExposureRecord,
-  InspectionWindow,
   OrgUnit,
   FiscalYearConfig,
-  InspectionFinding 
+  InspectionFinding,
+  Finding,
+  EndorsementComment
 } from './types';
 
 import { 
@@ -94,12 +93,12 @@ import LocationTab from './components/LocationTab';
 import DirectoryTab from './components/DirectoryTab';
 import FtmTab from './components/FtmTab';
 import DepartmentTab from './components/DepartmentTab';
-import UserRolePermissionTab, { hasPermission } from './components/UserRolePermissionTab';
+import UserRolePermissionTab from './components/UserRolePermissionTab';
 import EquipmentTab from './components/EquipmentTab';
 import ExposureTab from './components/ExposureTab';
-import InspectionBookingTab from './components/InspectionBookingTab';
 import SettingsTab, { computeFYLabel } from './components/SettingsTab';
 import InspectionFindingListTab from './components/InspectionFindingListTab';
+import DepartmentPortal from './components/DepartmentPortal';
 
 const ROLE_LABELS: Record<string, string> = {
   superadmin: 'Superadmin',
@@ -113,8 +112,8 @@ const ROLE_LABELS: Record<string, string> = {
 const roleLabel = (role: string) => ROLE_LABELS[role] || role;
 
 export default function App() {
-  // Portal view: landing → portal (HSEO staff) or booking (department users)
-  const [portalView, setPortalView] = useState<'landing' | 'portal' | 'booking'>('landing');
+  // Portal view: landing → portal (HSEO staff)
+  const [portalView, setPortalView] = useState<'landing' | 'portal'>('landing');
 
   // Passcode gate
   const PASSCODE = 'FishermansFriend';
@@ -166,7 +165,6 @@ export default function App() {
   const [buildings, setBuildings] = useState<Building[]>([]);
   const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
   const [exposureRecords, setExposureRecords] = useState<ExposureRecord[]>([]);
-  const [inspectionWindows, setInspectionWindows] = useState<InspectionWindow[]>([]);
   const [orgUnits, setOrgUnits] = useState<OrgUnit[]>([]);
   const [inspectionFindings, setInspectionFindings] = useState<InspectionFinding[]>([]);
 
@@ -191,16 +189,54 @@ export default function App() {
   ]);
   const [showNotificationMenu, setShowNotificationMenu] = useState<boolean>(false);
 
+  // HSEO report endorsers (user ids) — configurable in User Role Permission
+  const [endorsers, setEndorsers] = useState<string[]>(() => {
+    try {
+      const stored = localStorage.getItem('HSEO_REPORT_ENDORSERS');
+      if (stored) {
+        const ids = JSON.parse(stored);
+        // Endorsers must belong to the HSEO department
+        if (Array.isArray(ids)) {
+          return ids.filter((id: string) =>
+            SIMULATED_USERS.some(u => u.id === id && u.department === 'HSEO')
+          );
+        }
+      }
+    } catch { /* ignore */ }
+    return SIMULATED_USERS.filter(u => u.role === 'hseo_management').map(u => u.id);
+  });
+  const handleUpdateEndorsers = (ids: string[]) => {
+    // Enforce: only HSEO department members may be endorsers
+    const valid = ids.filter(id => SIMULATED_USERS.some(u => u.id === id && u.department === 'HSEO'));
+    setEndorsers(valid);
+    localStorage.setItem('HSEO_REPORT_ENDORSERS', JSON.stringify(valid));
+  };
+
   // Load and restore state from LocalStorage on mount
   useEffect(() => {
     try {
       const stored = localStorage.getItem('HSEO_PORTAL_STATE_V1');
       if (stored) {
         const parsed = JSON.parse(stored);
+        // Migrate legacy full department names (e.g. 'Department of Chemistry') -> codes (e.g. 'CHEM')
+        const nameToCode: Record<string, string> = {
+          chemistry: 'CHEM',
+          'department of chemistry': 'CHEM'
+        };
+        INITIAL_ORG_UNITS.forEach(u => {
+          if (u.code) {
+            nameToCode[u.name.toLowerCase()] = u.code;
+            nameToCode[u.code.toLowerCase()] = u.code;
+          }
+        });
+        const normalizeDept = (d?: string) => {
+          if (!d) return d;
+          return nameToCode[d.toLowerCase()] || d;
+        };
         setAuditLogs(parsed.auditLogs || INITIAL_AUDIT_LOGS);
-        setInspections(parsed.inspections || INITIAL_INSPECTIONS);
-        setRadiationSources(parsed.radiationSources || INITIAL_RADIATION_SOURCES);
-        setDosimeterLogs(parsed.dosimeterLogs || INITIAL_DOSIMETER_LOGS);
+        setInspections((parsed.inspections || INITIAL_INSPECTIONS).map((i: any) => ({ ...i, department: normalizeDept(i.department) })));
+        setRadiationSources((parsed.radiationSources || INITIAL_RADIATION_SOURCES).map((s: any) => ({ ...s, department: normalizeDept(s.department) })));
+        setDosimeterLogs((parsed.dosimeterLogs || INITIAL_DOSIMETER_LOGS).map((l: any) => ({ ...l, department: normalizeDept(l.department) })));
         setLaserDevices(parsed.laserDevices || INITIAL_LASER_DEVICES);
         setPermits(parsed.permits || INITIAL_HOT_WORK_PERMITS);
         setWasteRequests(parsed.wasteRequests || INITIAL_HAZARDOUS_WASTE);
@@ -209,13 +245,6 @@ export default function App() {
         setIeqComplaints(parsed.ieqComplaints || INITIAL_IEQ_COMPLAINTS);
         setIeqParameters(parsed.ieqParameters || INITIAL_IEQ_PARAMETERS);
         setIeqSamples(parsed.ieqSamples || INITIAL_IEQ_SAMPLES);
-        // Migrate legacy full department names (e.g. 'Department of Physics') -> codes (e.g. 'PHYS')
-        const nameToCode: Record<string, string> = {};
-        INITIAL_ORG_UNITS.forEach(u => { if (u.code) nameToCode[u.name.toLowerCase()] = u.code; });
-        const normalizeDept = (d?: string) => {
-          if (!d) return d;
-          return nameToCode[d.toLowerCase()] || d;
-        };
         // Field Team Member identities always reflect the current mock data — this fixes
         // stale placeholder names (e.g. "FTM Person 1") lingering in old saved state.
         const mockFtmById: Record<string, { name: string; title?: string }> = {};
@@ -226,6 +255,9 @@ export default function App() {
             ...p,
             ...(mockFtm ? { name: mockFtm.name, title: mockFtm.title } : {}),
             department: normalizeDept(p.department),
+            title: typeof p.title === 'string'
+              ? p.title.replace(/Department of Chemistry/g, 'CHEM')
+              : p.title,
             assignedDepartments: Array.isArray(p.assignedDepartments) ? p.assignedDepartments.map(normalizeDept) : p.assignedDepartments
           };
         });
@@ -233,14 +265,18 @@ export default function App() {
         // Migrate old contactPersonIds -> piDelegateIds for localStorage data
         const migratedLocations = (parsed.locations || SIMULATED_LOCATIONS).map((loc: any) => ({
           ...loc,
+          department: normalizeDept(loc.department),
           piDelegateIds: loc.piDelegateIds || loc.contactPersonIds || []
         }));
         setLocations(migratedLocations);
         setBuildings(parsed.buildings || INITIAL_BUILDINGS);
         setEquipmentList(parsed.equipmentList || INITIAL_EQUIPMENT);
         setExposureRecords(parsed.exposureRecords || INITIAL_EXPOSURE_RECORDS);
-        setInspectionWindows(parsed.inspectionWindows || []);
-        setOrgUnits(parsed.orgUnits || INITIAL_ORG_UNITS);
+        setOrgUnits((parsed.orgUnits || INITIAL_ORG_UNITS).map((u: any) =>
+          typeof u.name === 'string' && u.name.trim().toLowerCase() === 'department of chemistry'
+            ? { ...u, name: 'CHEM' }
+            : u
+        ));
         setInspectionFindings(parsed.inspectionFindings || []);
         
         const storedUser = localStorage.getItem('HSEO_PORTAL_CURRENT_USER');
@@ -267,7 +303,6 @@ export default function App() {
         setBuildings(INITIAL_BUILDINGS);
         setEquipmentList(INITIAL_EQUIPMENT);
         setExposureRecords(INITIAL_EXPOSURE_RECORDS);
-        setInspectionWindows([]);
         setOrgUnits(INITIAL_ORG_UNITS);
       }
     } catch (e) {
@@ -294,7 +329,6 @@ export default function App() {
     buildings: Building[];
     equipmentList: Equipment[];
     exposureRecords: ExposureRecord[];
-    inspectionWindows: InspectionWindow[];
     orgUnits: OrgUnit[];
     inspectionFindings: InspectionFinding[];
   }>) => {
@@ -317,7 +351,6 @@ export default function App() {
         buildings: updated.buildings ?? buildings,
         equipmentList: updated.equipmentList ?? equipmentList,
         exposureRecords: updated.exposureRecords ?? exposureRecords,
-        inspectionWindows: updated.inspectionWindows ?? inspectionWindows,
         orgUnits: updated.orgUnits ?? orgUnits,
         inspectionFindings: updated.inspectionFindings ?? inspectionFindings
       };
@@ -331,6 +364,26 @@ export default function App() {
     const nextPersons = persons.map(p => p.id === updated.id ? updated : p);
     setPersons(nextPersons);
     saveState({ persons: nextPersons });
+
+    // Keep the HSEO report-endorser list in sync with the directory designation.
+    // Only HSEO department members holding the HSEO Management role are eligible.
+    const eligible =
+      updated.department.trim().toUpperCase() === 'HSEO' &&
+      updated.role.trim().toLowerCase() === 'hseo management';
+    const linkedUser = SIMULATED_USERS.find(u =>
+      u.department === 'HSEO' &&
+      (u.email.toLowerCase() === updated.email.trim().toLowerCase() ||
+        u.name.toLowerCase() === updated.name.trim().toLowerCase())
+    );
+    if (linkedUser) {
+      const shouldEndorse = eligible && updated.reportEndorser === 'Yes';
+      const alreadyEndorser = endorsers.includes(linkedUser.id);
+      if (shouldEndorse && !alreadyEndorser) {
+        handleUpdateEndorsers([...endorsers, linkedUser.id]);
+      } else if (!shouldEndorse && alreadyEndorser) {
+        handleUpdateEndorsers(endorsers.filter(id => id !== linkedUser.id));
+      }
+    }
   };
 
   const handleUpdateOrgUnits = (next: OrgUnit[]) => {
@@ -431,20 +484,6 @@ export default function App() {
     saveState({ exposureRecords: next, auditLogs: nextLogs });
   };
 
-  // Inspection Booking Window handlers
-  const handleAddWindow = (w: InspectionWindow) => {
-    const next = [...inspectionWindows, w];
-    setInspectionWindows(next);
-    const nextLogs = addAuditLog('Opened Booking Window', `${w.title} for ${w.department}`, 'Inspection');
-    saveState({ inspectionWindows: next, auditLogs: nextLogs });
-  };
-
-  const handleUpdateWindow = (w: InspectionWindow) => {
-    const next = inspectionWindows.map(x => x.id === w.id ? w : x);
-    setInspectionWindows(next);
-    saveState({ inspectionWindows: next });
-  };
-
   // Switch Active Sim User
   const handleUserSwitch = (userId: string) => {
     const matched = SIMULATED_USERS.find(u => u.id === userId);
@@ -488,9 +527,9 @@ export default function App() {
   };
 
   // Program 1: Inspection handlers
-  const handleAddInspection = (newInspection: Inspection, logDetails: string) => {
+  const handleAddInspections = (newInspections: Inspection[], logDetails: string) => {
     setInspections(prev => {
-      const nextInspections = [newInspection, ...prev];
+      const nextInspections = [...newInspections, ...prev];
       const nextLogs = addAuditLog('Created Inspection Checklist', logDetails, 'Inspection');
       saveState({ inspections: nextInspections, auditLogs: nextLogs });
       return nextInspections;
@@ -503,6 +542,169 @@ export default function App() {
     const nextLogs = addAuditLog("Updated Inspection", `Updated inspection status/findings for ${updated.title}`, 'Inspection');
     saveState({ inspections: nextInsps, auditLogs: nextLogs });
   };
+
+  const handleUpdateInspections = (updated: Inspection[], logDetails: string) => {
+    setInspections(prev => {
+      const byId = new Map(updated.map(i => [i.id, i]));
+      const nextInspections = prev.map(i => byId.get(i.id) ?? i);
+      const nextLogs = addAuditLog('Updated Inspection Schedule', logDetails, 'Inspection');
+      saveState({ inspections: nextInspections, auditLogs: nextLogs });
+      return nextInspections;
+    });
+  };
+
+  // ── Report endorsement workflow ──
+  const handleEndorseInspection = (
+    inspectionId: string,
+    decision: 'approve' | 'request_changes',
+    comment: string
+  ) => {
+    const target = inspections.find(i => i.id === inspectionId);
+    if (!target) return;
+    const now = new Date().toISOString();
+    const entry: EndorsementComment = {
+      id: `comment_${Date.now()}`,
+      authorId: currentUser.id,
+      authorName: currentUser.name,
+      authorRole: currentUser.role,
+      text: comment.trim(),
+      action: decision === 'approve' ? 'approve' : 'request_changes',
+      createdAt: now
+    };
+    const nextInspections = inspections.map(i => i.id === inspectionId ? {
+      ...i,
+      inspectionStatus: (decision === 'approve' ? 'approved' : 'revision_requested') as Inspection['inspectionStatus'],
+      endorsementComments: [...(i.endorsementComments || []), entry],
+      ...(decision === 'approve' ? { endorsedBy: currentUser.name, endorsedAt: now } : {})
+    } : i);
+    setInspections(nextInspections);
+    const nextLogs = addAuditLog(
+      decision === 'approve' ? 'Endorsed Inspection Report' : 'Returned Inspection Report for Revision',
+      decision === 'approve'
+        ? `${currentUser.name} endorsed the inspection report for ${target.title}.`
+        : `${currentUser.name} requested changes to ${target.title}${comment.trim() ? `: "${comment.trim()}"` : '.'}`,
+      'Inspection'
+    );
+    saveState({ inspections: nextInspections, auditLogs: nextLogs });
+  };
+
+  const handleIssueReport = (inspectionId: string) => {
+    const target = inspections.find(i => i.id === inspectionId);
+    if (!target) return;
+    const today = new Date().toISOString().split('T')[0];
+    const nextInspections = inspections.map(i => i.id === inspectionId ? {
+      ...i,
+      inspectionStatus: 'issued' as const,
+      reportIssuedDate: today,
+      issuedBy: currentUser.name
+    } : i);
+    setInspections(nextInspections);
+    const nextLogs = addAuditLog(
+      'Issued Inspection Report',
+      `Issued the inspection report for ${target.title} to ${target.department || 'the department'} for rectification.`,
+      'Inspection'
+    );
+    saveState({ inspections: nextInspections, auditLogs: nextLogs });
+  };
+
+  const handleSubmitRectification = (inspectionId: string, updatedFindings: Finding[]) => {
+    const target = inspections.find(i => i.id === inspectionId);
+    if (!target) return;
+    const now = new Date().toISOString();
+    const nextInspections = inspections.map(i => i.id === inspectionId ? {
+      ...i,
+      findings: updatedFindings,
+      inspectionStatus: 'rectification_review' as const,
+      rectificationSubmittedAt: now,
+      rectificationSubmittedBy: currentUser.name,
+      rectificationReviewNote: undefined
+    } : i);
+    setInspections(nextInspections);
+    const nextLogs = addAuditLog(
+      'Submitted Rectification',
+      `${currentUser.name} submitted rectification details for ${target.title} to HSEO for review.`,
+      'Inspection'
+    );
+    saveState({ inspections: nextInspections, auditLogs: nextLogs });
+  };
+
+  const handleReviewRectification = (
+    inspectionId: string,
+    decision: 'accept' | 'rework',
+    note: string
+  ) => {
+    const target = inspections.find(i => i.id === inspectionId);
+    if (!target) return;
+    const now = new Date().toISOString();
+    const nextInspections = inspections.map(i => {
+      if (i.id !== inspectionId) return i;
+      if (decision === 'accept') {
+        return {
+          ...i,
+          findings: i.findings.map(f => ({ ...f, status: 'resolved' as const })),
+          inspectionStatus: 'closed' as const,
+          rectificationReviewedAt: now,
+          rectificationReviewedBy: currentUser.name,
+          rectificationReviewNote: note.trim() || undefined
+        };
+      }
+      return {
+        ...i,
+        inspectionStatus: 'pending_rectification' as const,
+        rectificationReviewedAt: now,
+        rectificationReviewedBy: currentUser.name,
+        rectificationReviewNote: note.trim() || 'Additional rectification work is required.'
+      };
+    });
+    setInspections(nextInspections);
+    const nextLogs = addAuditLog(
+      decision === 'accept' ? 'Accepted Rectification' : 'Returned Rectification for Rework',
+      decision === 'accept'
+        ? `${currentUser.name} reviewed and accepted the rectification for ${target.title}. Inspection closed.`
+        : `${currentUser.name} requested more rectification work for ${target.title}${note.trim() ? `: "${note.trim()}"` : '.'}`,
+      'Inspection'
+    );
+    saveState({ inspections: nextInspections, auditLogs: nextLogs });
+  };
+
+  // Time-based inspection workflow:
+  //  - "scheduled" becomes "drafting_report" on the appointment date
+  //  - "drafting_report" becomes "report_due" 14 days after drafting started
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0];
+    let changed = 0;
+    const nextInspections = inspections.map(insp => {
+      if (insp.status === 'completed') return insp;
+      const baseDate = insp.appointmentDate || insp.date;
+      if (!baseDate) return insp;
+
+      if (insp.inspectionStatus === 'scheduled' && today >= baseDate) {
+        changed++;
+        return { ...insp, inspectionStatus: 'drafting_report' as const, draftingStartedAt: baseDate };
+      }
+
+      if (insp.inspectionStatus === 'drafting_report') {
+        const startedAt = insp.draftingStartedAt || baseDate;
+        const dueDate = new Date(startedAt);
+        dueDate.setDate(dueDate.getDate() + 14);
+        if (today >= dueDate.toISOString().split('T')[0]) {
+          changed++;
+          return { ...insp, inspectionStatus: 'report_due' as const, draftingStartedAt: startedAt };
+        }
+      }
+      return insp;
+    });
+
+    if (changed > 0) {
+      setInspections(nextInspections);
+      const nextLogs = addAuditLog(
+        'Inspection Auto-Updated',
+        `${changed} inspection${changed > 1 ? 's' : ''} advanced automatically through the report workflow.`,
+        'Inspection'
+      );
+      saveState({ inspections: nextInspections, auditLogs: nextLogs });
+    }
+  }, [inspections]);
 
   const handleUpdateFindings = (inspectionId: string, findingId: string, status: 'open' | 'resolved', correctiveAction?: string) => {
     const nextInspections = inspections.map(i => {
@@ -766,7 +968,6 @@ export default function App() {
       setInspectionFindings([]);
       setPersons(SIMULATED_PERSONS);
       setLocations(SIMULATED_LOCATIONS);
-      setInspectionWindows([]);
       setCurrentUser(SIMULATED_USERS.find(u => u.id === 'user_userw') || SIMULATED_USERS[0]);
       
       setNotifications([
@@ -779,14 +980,56 @@ export default function App() {
     }
   };
 
-  // Check if system has any outstanding red alerts
-  const totalUrgentAlerts = notifications.length;
-
   // HSEO staff roles allowed in the portal
   const HSEO_ROLES = ['superadmin', 'admin', 'hseo_management', 'field_team_member'];
   const hseoUsers = SIMULATED_USERS.filter(u => HSEO_ROLES.includes(u.role));
-  const deptUsers = SIMULATED_USERS.filter(u => !HSEO_ROLES.includes(u.role));
   const isHseoUser = HSEO_ROLES.includes(currentUser.role);
+  const isDeptUser = ['PI', 'Contact'].includes(currentUser.role);
+  const departmentUsers = SIMULATED_USERS.filter(u =>
+    ['PI', 'Contact'].includes(u.role) && SIMULATED_PERSONS.some(p => p.email === u.email)
+  );
+
+  // Role-targeted workflow alerts shown in the notification bell
+  const workflowAlerts = React.useMemo(() => {
+    const alerts: { text: string; tone: 'amber' | 'rose' | 'emerald' | 'sky' }[] = [];
+    const isEndorser = endorsers.includes(currentUser.id);
+    const isAdmin = ['superadmin', 'admin'].includes(currentUser.role);
+    const isFtm = currentUser.role === 'field_team_member';
+    const me = persons.find(p => p.email === currentUser.email || p.name === currentUser.name);
+    const assignedDepts = me?.assignedDepartments || [];
+    const mine = (i: Inspection) =>
+      isAdmin ||
+      i.ftmId === currentUser.id ||
+      i.inspectorId === currentUser.id ||
+      (isFtm && !!i.department && assignedDepts.includes(i.department));
+
+    if (isEndorser) {
+      inspections
+        .filter(i =>
+          i.inspectionStatus === 'supervisor_review' &&
+          (!i.assignedEndorserId || i.assignedEndorserId === currentUser.id)
+        )
+        .forEach(i => {
+          alerts.push({ text: `Awaiting your endorsement: ${i.title}`, tone: 'amber' });
+        });
+    }
+    if (isFtm || isAdmin) {
+      inspections.filter(i => i.inspectionStatus === 'revision_requested' && mine(i)).forEach(i => {
+        const last = (i.endorsementComments || []).slice(-1)[0];
+        alerts.push({ text: `Revision requested for ${i.title}${last?.text ? `: "${last.text}"` : ''}`, tone: 'rose' });
+      });
+      inspections.filter(i => i.inspectionStatus === 'approved' && mine(i)).forEach(i => {
+        alerts.push({ text: `Endorsed and ready to issue: ${i.title}`, tone: 'emerald' });
+      });
+      inspections.filter(i => i.inspectionStatus === 'rectification_review' && mine(i)).forEach(i => {
+        alerts.push({ text: `Rectification submitted for review: ${i.title}`, tone: 'sky' });
+      });
+    }
+    return alerts;
+  }, [inspections, endorsers, currentUser, persons]);
+
+  // Check if system has any outstanding red alerts
+  const totalUrgentAlerts = notifications.length + workflowAlerts.length;
 
   // --- PASSCODE GATE ---
   if (!authenticated) {
@@ -851,7 +1094,7 @@ export default function App() {
                 ))}
               </optgroup>
               <optgroup label="Department Users">
-                {deptUsers.map((user) => (
+                {departmentUsers.map((user) => (
                   <option key={user.id} value={user.id}>
                     {user.name} ({roleLabel(user.role)})
                   </option>
@@ -862,54 +1105,29 @@ export default function App() {
           </div>
 
           <div className="space-y-3">
-            <button onClick={() => setPortalView('portal')} disabled={!isHseoUser}
-              className={`w-full py-3.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 ${isHseoUser ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20' : 'bg-slate-800/40 text-slate-600 border border-slate-800 cursor-not-allowed'}`}>
+            <button onClick={() => setPortalView('portal')} disabled={!(isHseoUser || isDeptUser)}
+              className={`w-full py-3.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 ${(isHseoUser || isDeptUser) ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20' : 'bg-slate-800/40 text-slate-600 border border-slate-800 cursor-not-allowed'}`}>
               <Lock className="h-4 w-4" /> Login to HSEO Portal
-            </button>
-            <button onClick={() => setPortalView('booking')}
-              disabled={!hasPermission(currentUser.role, 'canBookInspection')}
-              className={`w-full py-3.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 ${
-                hasPermission(currentUser.role, 'canBookInspection')
-                  ? 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200'
-                  : 'bg-slate-800/40 text-slate-600 border border-slate-800 cursor-not-allowed'
-              }`}>
-              <CalendarClock className="h-4 w-4 text-indigo-400" /> Book an Inspection
             </button>
           </div>
 
-          <p className="text-[10px] text-slate-600">{isHseoUser ? 'HSEO staff can access the portal and booking.' : 'Department users: please use “Book an Inspection”.'}</p>
+          <p className="text-[10px] text-slate-600">HSEO staff and department users can access the portal.</p>
         </div>
       </div>
     );
   }
 
-  // --- STANDALONE BOOKING PAGE (for department users) ---
-  if (portalView === 'booking') {
+  // --- DEPARTMENT PORTAL (department users only) ---
+  if (portalView === 'portal' && isDeptUser) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased">
-        <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur px-6 py-3 flex items-center justify-between sticky top-0 z-40">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setPortalView('landing')} className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 transition">
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <div className="flex items-center gap-2">
-              <div className="p-1 rounded bg-emerald-600 text-white"><ShieldCheck className="h-3.5 w-3.5" /></div>
-              <span className="text-xs font-bold text-slate-200">HSEO — Inspection Booking</span>
-            </div>
-          </div>
-        </header>
-        <main className="max-w-4xl mx-auto p-6">
-          <InspectionBookingTab
-            currentUser={currentUser}
-            windows={inspectionWindows}
-            locations={locations}
-            persons={persons}
-            onUpdateWindow={handleUpdateWindow}
-            onAddInspection={handleAddInspection}
-            standalone
-          />
-        </main>
-      </div>
+      <DepartmentPortal
+        currentUser={currentUser}
+        inspections={inspections}
+        locations={locations}
+        persons={persons}
+        onSubmitRectification={handleSubmitRectification}
+        onExit={() => setPortalView('landing')}
+      />
     );
   }
 
@@ -1011,7 +1229,7 @@ export default function App() {
                   </button>
                   <button onClick={() => { setActiveTab('user-role'); setMobileMenuOpen(false); }}
                     className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition ${activeTab === 'user-role' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}>
-                    <UserCog className="h-3.5 w-3.5 shrink-0 text-amber-400" /><span>User Role Permission</span>
+                    <UserCog className="h-3.5 w-3.5 shrink-0 text-orange-400" /><span>User Role Permission</span>
                   </button>
                   <button onClick={() => { setActiveTab('inspection-findings'); setMobileMenuOpen(false); }}
                     className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition ${activeTab === 'inspection-findings' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}>
@@ -1075,7 +1293,7 @@ export default function App() {
                   </button>
                   <button onClick={() => { setActiveTab('equipment'); setMobileMenuOpen(false); }}
                     className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition ${activeTab === 'equipment' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}>
-                    <Wrench className="h-3.5 w-3.5 shrink-0 text-amber-400" /><span>Equipment</span>
+                    <Wrench className="h-3.5 w-3.5 shrink-0 text-orange-400" /><span>Equipment</span>
                   </button>
                 </div>
               )}
@@ -1119,7 +1337,7 @@ export default function App() {
                   </button>
                   <button onClick={() => { setActiveTab('radiation'); setMobileMenuOpen(false); }}
                     className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition ${activeTab === 'radiation' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}>
-                    <Radio className="h-3.5 w-3.5 shrink-0 text-amber-500" /><span>Radiation</span>
+                    <Radio className="h-3.5 w-3.5 shrink-0 text-orange-500" /><span>Radiation</span>
                   </button>
                   <button onClick={() => { setActiveTab('laser'); setMobileMenuOpen(false); }}
                     className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition ${activeTab === 'laser' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}>
@@ -1211,7 +1429,7 @@ export default function App() {
                 <div className="ml-3 space-y-0.5 border-l border-slate-800 pl-2">
                   <button onClick={() => { setActiveTab('exposure'); setMobileMenuOpen(false); }}
                     className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition ${activeTab === 'exposure' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}>
-                    <Activity className="h-3.5 w-3.5 shrink-0 text-amber-400" /><span>Exposure Monitoring</span>
+                    <Activity className="h-3.5 w-3.5 shrink-0 text-orange-400" /><span>Exposure Monitoring</span>
                   </button>
                   <button onClick={() => { setActiveTab('water'); setMobileMenuOpen(false); }}
                     className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition ${activeTab === 'water' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'}`}>
@@ -1310,8 +1528,21 @@ export default function App() {
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-300">Active Action Warnings</span>
                     <button onClick={() => setShowNotificationMenu(false)} className="text-[10px] text-slate-500 hover:text-slate-300">Dismiss</button>
                   </div>
-                  {notifications.length > 0 ? (
+                  {notifications.length > 0 || workflowAlerts.length > 0 ? (
                     <div className="space-y-2 max-h-48 overflow-y-auto">
+                      {workflowAlerts.map((alert, index) => (
+                        <div key={`wf_${index}`} className={`p-2 rounded border text-[11px] leading-normal flex items-start gap-1.5 ${
+                          alert.tone === 'rose' ? 'bg-rose-950/30 border-rose-900/40 text-rose-200' :
+                          alert.tone === 'emerald' ? 'bg-emerald-950/30 border-emerald-900/40 text-emerald-200' :
+                          alert.tone === 'sky' ? 'bg-sky-950/30 border-sky-900/40 text-sky-200' :
+                          'bg-amber-950/30 border-amber-900/40 text-orange-200'
+                        }`}>
+                          <span className={`h-1.5 w-1.5 rounded-full shrink-0 mt-1.5 ${
+                            alert.tone === 'rose' ? 'bg-rose-400' : alert.tone === 'emerald' ? 'bg-emerald-400' : alert.tone === 'sky' ? 'bg-sky-400' : 'bg-amber-400'
+                          }`} />
+                          <span>{alert.text}</span>
+                        </div>
+                      ))}
                       {notifications.map((note, index) => (
                         <div key={index} className="p-2 rounded bg-slate-800/50 border border-slate-800 text-[11px] text-slate-300 leading-normal flex items-start gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0 mt-1.5" />
@@ -1346,10 +1577,11 @@ export default function App() {
               waterLogs={waterLogs}
               ieqSamples={ieqSamples}
               exposureRecords={exposureRecords}
-              inspectionWindows={inspectionWindows}
               locations={locations}
               persons={persons}
               radiationSources={radiationSources}
+              actionWarnings={workflowAlerts}
+              notifications={notifications}
               onQuickNavigate={(tabId) => setActiveTab(tabId)}
             />
           )}
@@ -1360,13 +1592,16 @@ export default function App() {
               inspections={inspections}
               locations={locations}
               persons={persons}
-              windows={inspectionWindows}
+              allUsers={SIMULATED_USERS}
               inspectionFindings={inspectionFindings}
-              onAddInspection={handleAddInspection}
+              endorsers={endorsers}
+              onAddInspections={handleAddInspections}
               onUpdateFindings={handleUpdateFindings}
               onUpdateInspection={handleUpdateInspection}
-              onAddWindow={handleAddWindow}
-              onUpdateWindow={handleUpdateWindow}
+              onUpdateInspections={handleUpdateInspections}
+              onEndorseInspection={handleEndorseInspection}
+              onIssueReport={handleIssueReport}
+              onReviewRectification={handleReviewRectification}
               fiscalYear={fiscalYear}
             />
           )}
@@ -1455,7 +1690,7 @@ export default function App() {
               waterLogs={waterLogs}
               ieqLogs={ieqLogs}
               ieqComplaints={ieqComplaints}
-              departments={orgUnits.filter(u => u.type === 'department').map(u => u.name)}
+              departments={orgUnits.filter(u => u.type === 'department').map(u => u.code || u.name)}
               onAddLocation={handleAddLocation}
               onAddPerson={handleAddPerson}
               onUpdateLocation={handleUpdateLocation}
@@ -1495,7 +1730,7 @@ export default function App() {
             <FtmTab 
               currentUser={currentUser}
               persons={persons}
-              departments={orgUnits.filter(u => u.type === 'department').map(u => u.name)}
+              departments={orgUnits.filter(u => u.type === 'department').map(u => u.code || u.name)}
               onUpdatePerson={handleUpdatePerson}
             />
           )}
@@ -1512,6 +1747,8 @@ export default function App() {
             <UserRolePermissionTab
               currentUser={currentUser}
               allUsers={SIMULATED_USERS}
+              endorsers={endorsers}
+              onUpdateEndorsers={handleUpdateEndorsers}
             />
           )}
 

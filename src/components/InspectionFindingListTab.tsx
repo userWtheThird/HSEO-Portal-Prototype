@@ -334,7 +334,7 @@ export default function InspectionFindingListTab({
   const getActionLevelColor = (level: string): string => {
     switch (level) {
       case 'I': return 'bg-rose-950/40 text-rose-400 border-rose-900/30';
-      case 'II': return 'bg-amber-950/40 text-amber-400 border-amber-900/30';
+      case 'II': return 'bg-amber-950/40 text-orange-400 border-amber-900/30';
       case 'III': return 'bg-sky-950/40 text-sky-400 border-sky-900/30';
       default: return 'bg-slate-900 text-slate-400 border-slate-700';
     }
@@ -346,7 +346,7 @@ export default function InspectionFindingListTab({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-lg font-extrabold text-slate-100 flex items-center gap-2">
-            <FileText className="h-5 w-5 text-amber-500" />
+            <FileText className="h-5 w-5 text-orange-500" />
             Inspection Finding List
           </h2>
           <p className="text-xs text-slate-500 mt-1">
@@ -454,7 +454,7 @@ export default function InspectionFindingListTab({
               {filteredFindings.length > 0 ? (
                 filteredFindings.map((finding) => (
                   <tr key={finding.id} className="hover:bg-slate-800/20 transition">
-                    <td className="px-4 py-3 font-mono font-bold text-amber-400">{finding.findingCode}</td>
+                    <td className="px-4 py-3 font-mono font-bold text-orange-400">{finding.findingCode}</td>
                     <td className="px-4 py-3 text-slate-400">{finding.category}</td>
                     <td className="px-4 py-3 text-slate-200 font-medium">{finding.shortObservation || '-'}</td>
                     <td className="px-4 py-3">
@@ -469,7 +469,7 @@ export default function InspectionFindingListTab({
                         <div className="flex items-center justify-center gap-1">
                           <button
                             onClick={() => handleOpenEdit(finding)}
-                            className="p-1.5 rounded-lg bg-slate-800/60 hover:bg-amber-600/20 hover:text-amber-400 text-slate-500 transition border border-slate-700/50 hover:border-amber-600/40"
+                            className="p-1.5 rounded-lg bg-slate-800/60 hover:bg-amber-600/20 hover:text-orange-400 text-slate-500 transition border border-slate-700/50 hover:border-amber-600/40"
                             title="Edit"
                           >
                             <Edit className="h-3 w-3" />
@@ -511,7 +511,7 @@ export default function InspectionFindingListTab({
         </div>
         <div className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
           <span className="text-slate-500">Filtered:</span>
-          <span className="font-bold text-amber-400 ml-2">{filteredFindings.length}</span>
+          <span className="font-bold text-orange-400 ml-2">{filteredFindings.length}</span>
         </div>
         <div className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
           <span className="text-slate-500">Categories:</span>
@@ -525,7 +525,7 @@ export default function InspectionFindingListTab({
           <div className="bg-slate-900 border border-amber-600/30 rounded-xl shadow-2xl w-full max-w-lg">
             <div className="flex items-center justify-between border-b border-slate-800 p-4">
               <h3 className="text-sm font-extrabold text-slate-100 flex items-center gap-2">
-                {editingFinding ? <Edit className="h-4 w-4 text-amber-500" /> : <Plus className="h-4 w-4 text-amber-500" />}
+                {editingFinding ? <Edit className="h-4 w-4 text-orange-500" /> : <Plus className="h-4 w-4 text-orange-500" />}
                 {editingFinding ? 'Edit Finding' : 'Add New Finding'}
               </h3>
               <button 

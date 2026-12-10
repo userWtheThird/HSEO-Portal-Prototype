@@ -15,7 +15,7 @@ interface DepartmentTabProps {
 
 /* ─── colour palette per type ─── */
 const TYPE_STYLE: Record<string, { bg: string; border: string; text: string; badge: string; line: string }> = {
-  vp:          { bg: 'bg-amber-950/30',    border: 'border-amber-700/30',   text: 'text-amber-300',   badge: 'bg-amber-900/60 text-amber-200 border-amber-700/40',   line: 'bg-amber-700/30' },
+  vp:          { bg: 'bg-amber-950/30',    border: 'border-amber-700/30',   text: 'text-orange-300',   badge: 'bg-amber-900/60 text-orange-200 border-amber-700/40',   line: 'bg-amber-700/30' },
   school:      { bg: 'bg-sky-950/30',      border: 'border-sky-700/30',     text: 'text-sky-300',     badge: 'bg-sky-900/60 text-sky-200 border-sky-700/40',       line: 'bg-sky-700/30' },
   department:  { bg: 'bg-indigo-950/30',   border: 'border-indigo-700/30',  text: 'text-indigo-300',  badge: 'bg-indigo-900/60 text-indigo-200 border-indigo-700/40', line: 'bg-indigo-700/20' },
   office:      { bg: 'bg-slate-800/30',    border: 'border-slate-600/30',   text: 'text-slate-300',   badge: 'bg-slate-700/60 text-slate-200 border-slate-600/40',  line: 'bg-slate-600/20' },
@@ -514,7 +514,7 @@ export default function DepartmentTab({ orgUnits, locations, onUpdateOrgUnits }:
                       <MapPin className="h-3 w-3 text-indigo-400 shrink-0" />
                       <span className="font-semibold">{loc.spaceID}</span>
                       <span className="text-slate-500 truncate">{loc.roomNature}</span>
-                      <span className={`ml-auto text-[8px] font-bold px-1.5 py-0.5 rounded ${loc.spaceType === 'Lab' ? 'bg-amber-950/40 text-amber-300' : 'bg-sky-950/40 text-sky-300'}`}>
+                      <span className={`ml-auto text-[8px] font-bold px-1.5 py-0.5 rounded ${loc.spaceType === 'Lab' ? 'bg-amber-950/40 text-orange-300' : 'bg-sky-950/40 text-sky-300'}`}>
                         {loc.spaceType}
                       </span>
                     </div>
@@ -554,7 +554,7 @@ export default function DepartmentTab({ orgUnits, locations, onUpdateOrgUnits }:
               <div className="grid grid-cols-3 gap-2">
                 <div className="col-span-2">
                   <label className="block text-[10px] text-slate-400 uppercase font-bold mb-1">Name *</label>
-                  <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. Department of Chemistry"
+                  <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. CHEM"
                     className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none" />
                 </div>
                 <div>

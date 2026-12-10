@@ -10,8 +10,8 @@ const BADGE: Record<BadgeKind, string> = {
   expired: 'bg-red-500/15 text-red-400 border-red-500/30',
   overdue: 'bg-red-500/15 text-red-400 border-red-500/30',
   critical: 'bg-red-500/15 text-red-400 border-red-500/30',
-  expiring: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-  caution: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+  expiring: 'bg-amber-500/15 text-orange-400 border-amber-500/30',
+  caution: 'bg-amber-500/15 text-orange-400 border-amber-500/30',
   valid: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25',
   ok: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25',
   normal: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25',
@@ -20,7 +20,7 @@ const BADGE: Record<BadgeKind, string> = {
   individual: 'bg-purple-500/15 text-purple-400 border-purple-500/25',
   alpha: 'bg-purple-500/15 text-purple-400 border-purple-500/25',
   beta: 'bg-blue-500/15 text-blue-400 border-blue-500/25',
-  gamma: 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+  gamma: 'bg-amber-500/15 text-orange-400 border-amber-500/30'
 };
 
 export const Badge: React.FC<{ kind: BadgeKind; children: React.ReactNode; className?: string }> = ({ kind, children, className }) => {
@@ -60,7 +60,7 @@ export function Modal({ title, icon, onClose, children, footer, wide }: {
     <div className="fixed inset-0 z-50 bg-slate-950/70 flex items-start justify-center overflow-y-auto p-6" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={`bg-slate-900 border border-slate-700 rounded-xl shadow-2xl w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} my-8`}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <h3 className="text-sm font-extrabold text-slate-100">{icon && <span className="text-amber-500 mr-2">{icon}</span>}{title}</h3>
+          <h3 className="text-sm font-extrabold text-slate-100">{icon && <span className="text-orange-500 mr-2">{icon}</span>}{title}</h3>
           <button onClick={onClose} className="text-slate-500 hover:text-slate-200 text-lg leading-none">✕</button>
         </div>
         <div className="px-5 py-4">{children}</div>
@@ -82,7 +82,7 @@ export const selCls = inpCls;
 export function Field({ label, children, hint, required }: { label: React.ReactNode; children: React.ReactNode; hint?: string; required?: boolean }) {
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}{required && <span className="text-amber-500"> *</span>}</label>
+      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}{required && <span className="text-orange-500"> *</span>}</label>
       {children}
       {hint && <div className="text-[10px] text-slate-600">{hint}</div>}
     </div>
@@ -97,7 +97,7 @@ export function BtnPrimary({ children, onClick, type, className, disabled }: { c
   return <button type={type || 'button'} disabled={disabled} onClick={onClick} className={`bg-amber-700 hover:bg-amber-500 hover:text-slate-950 text-white text-xs font-bold px-4 py-2 rounded-md inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 ${className || ''}`}>{children}</button>;
 }
 export function BtnOutline({ children, onClick, className }: { children: React.ReactNode; onClick?: () => void; className?: string }) {
-  return <button type="button" onClick={onClick} className={`border border-slate-600 hover:border-amber-500 hover:text-amber-400 text-slate-300 text-xs font-bold px-4 py-2 rounded-md inline-flex items-center justify-center gap-1.5 transition-colors ${className || ''}`}>{children}</button>;
+  return <button type="button" onClick={onClick} className={`border border-slate-600 hover:border-amber-500 hover:text-orange-400 text-slate-300 text-xs font-bold px-4 py-2 rounded-md inline-flex items-center justify-center gap-1.5 transition-colors ${className || ''}`}>{children}</button>;
 }
 export function BtnGreen({ children, onClick, className }: { children: React.ReactNode; onClick?: () => void; className?: string }) {
   return <button type="button" onClick={onClick} className={`bg-emerald-700 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-md inline-flex items-center justify-center gap-1.5 transition-colors ${className || ''}`}>{children}</button>;

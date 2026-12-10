@@ -109,7 +109,7 @@ export default function LaserTab({
 
             let trainingBadgeColor = laser.trainingStatus === 'all_trained' 
               ? 'bg-emerald-500/10 text-emerald-400' 
-              : 'bg-amber-500/10 text-amber-400';
+              : 'bg-amber-500/10 text-orange-400';
 
             return (
               <div key={laser.id} className="p-4 bg-slate-800/15 border border-slate-800 rounded-xl text-left hover:border-slate-700/60 transition">

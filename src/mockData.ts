@@ -36,7 +36,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'wcf@hseo-portal.net',
     role: 'field_team_member',
     avatarColor: 'bg-teal-600 text-white',
-    title: 'Field Team Member'
+    title: 'Field Team Member',
+    department: 'HSEO'
   },
   {
     id: 'user_ftm_2',
@@ -44,7 +45,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'ftm2@hseo-portal.net',
     role: 'field_team_member',
     avatarColor: 'bg-cyan-600 text-white',
-    title: 'Field Team Member'
+    title: 'Field Team Member',
+    department: 'HSEO'
   },
   {
     id: 'user_sarah',
@@ -52,7 +54,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'sarah.jenkins@hseo-portal.net',
     role: 'PI',
     avatarColor: 'bg-emerald-600 text-white',
-    title: 'Professor — Principal Investigator'
+    title: 'Professor — Principal Investigator',
+    department: 'CBE'
   },
   {
     id: 'user_marcus',
@@ -60,7 +63,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'marcus.chen@hseo-portal.net',
     role: 'staff',
     avatarColor: 'bg-indigo-600 text-white',
-    title: 'Principal HSE Auditor'
+    title: 'Principal HSE Auditor',
+    department: 'HSEO'
   },
   {
     id: 'user_elena',
@@ -68,7 +72,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'elena.rostova@hseo-portal.net',
     role: 'PI',
     avatarColor: 'bg-amber-600 text-white',
-    title: 'Radiation & Laser Protection Officer'
+    title: 'Radiation & Laser Protection Officer',
+    department: 'OKT'
   },
   {
     id: 'user_james',
@@ -76,7 +81,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'james.rodriguez@hseo-portal.net',
     role: 'staff',
     avatarColor: 'bg-rose-600 text-white',
-    title: 'Senior Operations Supervisor'
+    title: 'Senior Operations Supervisor',
+    department: 'OKT'
   },
   {
     id: 'user_nisha',
@@ -84,7 +90,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'nisha.patel@hseo-portal.net',
     role: 'staff',
     avatarColor: 'bg-cyan-600 text-white',
-    title: 'Lead Utilities & Facilities Engineer'
+    title: 'Lead Utilities & Facilities Engineer',
+    department: 'HSEO'
   },
   {
     id: 'user_userw',
@@ -92,7 +99,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'userw@hseo-portal.net',
     role: 'superadmin',
     avatarColor: 'bg-violet-600 text-white',
-    title: 'Servant'
+    title: 'Servant',
+    department: 'HSEO'
   },
   {
     id: 'user_hseo_mgmt_1',
@@ -100,7 +108,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'emily.lau@hseo-portal.net',
     role: 'hseo_management',
     avatarColor: 'bg-amber-600 text-white',
-    title: 'HSEO Management — Deputy Director'
+    title: 'HSEO Management — Deputy Director',
+    department: 'HSEO'
   },
   {
     id: 'user_chem_gong',
@@ -108,7 +117,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'chem1@hseo-portal.net',
     role: 'Contact',
     avatarColor: 'bg-orange-600 text-white',
-    title: 'Department of Chemistry — Staff'
+    title: 'CHEM — Staff',
+    department: 'CHEM'
   },
   {
     id: 'user_lifs_yan',
@@ -116,7 +126,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'lifs1@hseo-portal.net',
     role: 'Contact',
     avatarColor: 'bg-lime-600 text-white',
-    title: 'Division of Life Science — Staff'
+    title: 'Division of Life Science — Staff',
+    department: 'LIFS'
   },
   {
     id: 'user_okt_james',
@@ -124,7 +135,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'james.rodriguez@hseo-portal.net',
     role: 'Contact',
     avatarColor: 'bg-rose-600 text-white',
-    title: 'OKT — Staff'
+    title: 'OKT — Staff',
+    department: 'OKT'
   },
   {
     id: 'user_phys_vance',
@@ -132,7 +144,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'robert.vance@hseo-portal.net',
     role: 'Contact',
     avatarColor: 'bg-sky-600 text-white',
-    title: 'Department of Physics — Research Associate'
+    title: 'Department of Physics — Research Associate',
+    department: 'PHYS'
   },
   {
     id: 'user_tk_cheung',
@@ -140,7 +153,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'phys2@hseo-portal.net',
     role: 'Contact',
     avatarColor: 'bg-purple-600 text-white',
-    title: 'Department of Physics — Staff'
+    title: 'Department of Physics — Staff',
+    department: 'PHYS'
   },
   {
     id: 'user_carlos',
@@ -148,7 +162,8 @@ export const SIMULATED_USERS: User[] = [
     email: 'carlos.reyes@hseo-portal.net',
     role: 'Contact',
     avatarColor: 'bg-orange-600 text-white',
-    title: 'Department of Chemical & Biological Engineering — PI'
+    title: 'Department of Chemical & Biological Engineering — PI',
+    department: 'CBE'
   }
 ];
 
@@ -439,7 +454,7 @@ export const INITIAL_ORG_UNITS: OrgUnit[] = [
   { id: 'org_ais_sch', name: 'Academy of Interdisciplinary Studies', code: 'SAIS', type: 'school', parentId: 'org_prvst' },
 
   // ── Science departments ──
-  { id: 'org_chem', name: 'Department of Chemistry', code: 'CHEM', type: 'department', parentId: 'org_sci' },
+  { id: 'org_chem', name: 'CHEM', code: 'CHEM', type: 'department', parentId: 'org_sci' },
   { id: 'org_phys', name: 'Department of Physics', code: 'PHYS', type: 'department', parentId: 'org_sci' },
   { id: 'org_lifs', name: 'Division of Life Science', code: 'LIFS', type: 'department', parentId: 'org_sci' },
   { id: 'org_math', name: 'Department of Mathematics', code: 'MATH', type: 'department', parentId: 'org_sci' },

@@ -33,7 +33,7 @@ export const DISPOSAL_METHODS = [
 export const ISOTOPE_OPTIONS = ['H-3', 'C-14', 'P-32', 'S-35', 'I-125', 'Co-60', 'Cs-137', 'Am-241', 'F-18', 'Ga-68', 'C-11', 'Na-22', 'Ge-68', 'Other'];
 export const SAFETY_CONTROLS = ['Absorbent paper', 'Lab coat', 'Beta shield', 'Lead shield', 'Decontaminant', 'Shield waste container', 'Disposable gloves', 'Survey meter', 'Eye protection', 'Swipe test'];
 export const RUA_PHYSICAL_FORMS = ['Solid', 'Liquid', 'Gas', 'Powder'];
-export const DOSIMETRY_DEPARTMENTS = ['Physics', 'Chemistry', 'Biology', 'Materials', 'Nuclear Medicine'];
+export const DOSIMETRY_DEPARTMENTS = ['Physics', 'CHEM', 'Biology', 'Materials', 'Nuclear Medicine'];
 
 // Reference data: emission type, half-life and principal emissions (standard literature values)
 export const ISOTOPE_DATA: IsotopeRefEntry[] = [

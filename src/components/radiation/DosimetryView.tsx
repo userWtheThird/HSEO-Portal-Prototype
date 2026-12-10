@@ -44,7 +44,7 @@ export function DosimetryView(p: DosimetryProps) {
           <SectionTitle>Regulatory Reference</SectionTitle>
           <div className="grid gap-2 text-xs text-slate-300">
             <div className="flex justify-between border-b border-slate-800 pb-2"><span>Occupational dose limit (effective dose)</span><span className="font-mono font-bold text-slate-100">20 mSv / yr</span></div>
-            <div className="flex justify-between border-b border-slate-800 pb-2"><span>Caution threshold</span><span className="font-mono font-bold text-amber-400">≥ {DOSE_CAUTION_LIMIT.toFixed(1)} mSv</span></div>
+            <div className="flex justify-between border-b border-slate-800 pb-2"><span>Caution threshold</span><span className="font-mono font-bold text-orange-400">≥ {DOSE_CAUTION_LIMIT.toFixed(1)} mSv</span></div>
             <div className="flex justify-between border-b border-slate-800 pb-2"><span>Critical threshold</span><span className="font-mono font-bold text-red-400">≥ {DOSE_CRITICAL_LIMIT.toFixed(1)} mSv</span></div>
             <div className="flex justify-between border-b border-slate-800 pb-2"><span>Monitored persons</span><span className="font-mono font-bold text-slate-100">{p.roster.length}</span></div>
             <div className="flex justify-between border-b border-slate-800 pb-2"><span>TLD badges issued</span><span className="font-mono font-bold text-slate-100">{tldCount}</span></div>

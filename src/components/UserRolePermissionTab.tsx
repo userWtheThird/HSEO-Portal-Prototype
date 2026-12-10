@@ -2,13 +2,15 @@ import React from 'react';
 import { User } from '../types';
 import {
   ShieldCheck, Eye, Plus, Pencil, Trash2, Building2, Users, MapPin,
-  UserCheck, ChevronDown, ChevronRight, Lock, Unlock, CalendarClock,
+  UserCheck, ChevronDown, ChevronRight, Lock,
   Check, X
 } from 'lucide-react';
 
 interface UserRolePermissionTabProps {
   currentUser: User;
   allUsers: User[];
+  endorsers: string[];
+  onUpdateEndorsers: (ids: string[]) => void;
 }
 
 /* ─── Permission definitions ─── */
@@ -16,7 +18,7 @@ export interface PermissionSet {
   label: string;
   key: string;
   icon: React.ComponentType<{ className?: string }>;
-  category: 'admin' | 'view' | 'booking';
+  category: 'admin' | 'view';
 }
 
 export const PERMISSIONS: PermissionSet[] = [
@@ -36,7 +38,6 @@ export const PERMISSIONS: PermissionSet[] = [
   { label: 'Add Users', key: 'canAddUser', icon: Plus, category: 'admin' },
   { label: 'Edit Personnel', key: 'canEditPerson', icon: Pencil, category: 'admin' },
   { label: 'Delete Users & Personnel', key: 'canDeletePerson', icon: Trash2, category: 'admin' },
-  { label: 'Book Inspection Slot', key: 'canBookInspection', icon: CalendarClock, category: 'booking' },
 ];
 
 /* ─── Grouped permissions for matrix display ─── */
@@ -87,13 +88,6 @@ const PERMISSION_GROUPS: PermissionGroup[] = [
       { label: 'Delete', key: 'canDeletePerson', icon: Trash2 },
     ]
   },
-  {
-    category: 'Booking',
-    icon: CalendarClock,
-    permissions: [
-      { label: 'Book Inspection', key: 'canBookInspection', icon: CalendarClock },
-    ]
-  },
 ];
 
 /* ─── Role → Permission map ─── */
@@ -104,51 +98,37 @@ const DEFAULT_PERMISSIONS: Record<string, Record<PermissionKey, boolean>> = {
     canViewDepartments: true, canAddDepartment: true, canEditDepartment: true, canDeleteDepartment: true,
     canViewLocations: true, canAddLocation: true, canEditLocation: true, canDeleteLocation: true,
     canViewFtm: true, canAddFtm: true, canEditFtm: true, canDeleteFtm: true,
-    canViewUsers: true, canAddUser: true, canEditPerson: true, canDeletePerson: true,
-    canBookInspection: true,
-  },
+    canViewUsers: true, canAddUser: true, canEditPerson: true, canDeletePerson: true,  },
   admin: {
     canViewDepartments: true, canAddDepartment: true, canEditDepartment: true, canDeleteDepartment: false,
     canViewLocations: true, canAddLocation: true, canEditLocation: true, canDeleteLocation: false,
     canViewFtm: true, canAddFtm: true, canEditFtm: true, canDeleteFtm: true,
-    canViewUsers: true, canAddUser: true, canEditPerson: true, canDeletePerson: true,
-    canBookInspection: true,
-  },
+    canViewUsers: true, canAddUser: true, canEditPerson: true, canDeletePerson: true,  },
   hseo_management: {
     canViewDepartments: true, canAddDepartment: false, canEditDepartment: false, canDeleteDepartment: false,
     canViewLocations: true, canAddLocation: false, canEditLocation: false, canDeleteLocation: false,
     canViewFtm: true, canAddFtm: false, canEditFtm: false, canDeleteFtm: false,
-    canViewUsers: true, canAddUser: false, canEditPerson: false, canDeletePerson: false,
-    canBookInspection: true,
-  },
+    canViewUsers: true, canAddUser: false, canEditPerson: false, canDeletePerson: false,  },
   field_team_member: {
     canViewDepartments: false, canAddDepartment: false, canEditDepartment: false, canDeleteDepartment: false,
     canViewLocations: false, canAddLocation: false, canEditLocation: false, canDeleteLocation: false,
     canViewFtm: true, canAddFtm: false, canEditFtm: false, canDeleteFtm: false,
-    canViewUsers: true, canAddUser: false, canEditPerson: true, canDeletePerson: false,
-    canBookInspection: true,
-  },
+    canViewUsers: true, canAddUser: false, canEditPerson: true, canDeletePerson: false,  },
   staff: {
     canViewDepartments: false, canAddDepartment: false, canEditDepartment: false, canDeleteDepartment: false,
     canViewLocations: false, canAddLocation: false, canEditLocation: false, canDeleteLocation: false,
     canViewFtm: false, canAddFtm: false, canEditFtm: false, canDeleteFtm: false,
-    canViewUsers: false, canAddUser: false, canEditPerson: false, canDeletePerson: false,
-    canBookInspection: true,
-  },
+    canViewUsers: false, canAddUser: false, canEditPerson: false, canDeletePerson: false,  },
   PI: {
     canViewDepartments: false, canAddDepartment: false, canEditDepartment: false, canDeleteDepartment: false,
     canViewLocations: false, canAddLocation: false, canEditLocation: false, canDeleteLocation: false,
     canViewFtm: false, canAddFtm: false, canEditFtm: false, canDeleteFtm: false,
-    canViewUsers: false, canAddUser: false, canEditPerson: false, canDeletePerson: false,
-    canBookInspection: true,
-  },
+    canViewUsers: false, canAddUser: false, canEditPerson: false, canDeletePerson: false,  },
   Contact: {
     canViewDepartments: false, canAddDepartment: false, canEditDepartment: false, canDeleteDepartment: false,
     canViewLocations: false, canAddLocation: false, canEditLocation: false, canDeleteLocation: false,
     canViewFtm: false, canAddFtm: false, canEditFtm: false, canDeleteFtm: false,
-    canViewUsers: false, canAddUser: false, canEditPerson: false, canDeletePerson: false,
-    canBookInspection: true,
-  },
+    canViewUsers: false, canAddUser: false, canEditPerson: false, canDeletePerson: false,  },
 };
 
 export const ROLE_PERMISSIONS: Record<string, Record<PermissionKey, boolean>> = DEFAULT_PERMISSIONS;
@@ -166,9 +146,9 @@ const ROLE_DISPLAY: Record<string, { label: string; description: string; portalA
   admin: { label: 'Admin', description: 'Full administrative privileges', portalAccess: true },
   hseo_management: { label: 'HSEO Management', description: 'Read-only access to all modules', portalAccess: true },
   field_team_member: { label: 'Field Team Member', description: 'View FTA, users, add/edit personnel', portalAccess: true },
-  staff: { label: 'Staff', description: 'Inspection booking only', portalAccess: false },
-  PI: { label: 'Principal Investigator', description: 'Inspection booking only', portalAccess: false },
-  Contact: { label: 'Department Contact', description: 'Inspection booking only', portalAccess: false },
+  staff: { label: 'Staff', description: 'Department user — no portal access', portalAccess: false },
+  PI: { label: 'Principal Investigator', description: 'Department portal — rectification', portalAccess: true },
+  Contact: { label: 'Department Contact', description: 'Department portal — rectification', portalAccess: true },
 };
 
 /* ─── Tab Visibility map ─── */
@@ -215,7 +195,7 @@ function Toggle({ enabled, onChange, disabled }: { enabled: boolean; onChange: (
 }
 
 /* ─── Component ─── */
-export default function UserRolePermissionTab({ currentUser, allUsers }: UserRolePermissionTabProps) {
+export default function UserRolePermissionTab({ currentUser, allUsers, endorsers, onUpdateEndorsers }: UserRolePermissionTabProps) {
   const [permissions, setPermissions] = React.useState<Record<string, Record<PermissionKey, boolean>>>(() =>
     JSON.parse(JSON.stringify(DEFAULT_PERMISSIONS))
   );
@@ -256,6 +236,22 @@ export default function UserRolePermissionTab({ currentUser, allUsers }: UserRol
   };
 
   const myPerms = PERMISSIONS.filter(p => permissions[currentUser.role]?.[p.key as PermissionKey]);
+
+  // Only HSEO department members can endorse HSEO inspection reports.
+  // Include anyone already designated from the Personnel Directory, even if their
+  // portal role is not one of the management roles.
+  const endorserCandidates = allUsers.filter(
+    u => u.department === 'HSEO' &&
+      (['superadmin', 'admin', 'hseo_management'].includes(u.role) || endorsers.includes(u.id))
+  );
+  const toggleEndorser = (userId: string) => {
+    if (!isSuperuser) return;
+    onUpdateEndorsers(
+      endorsers.includes(userId)
+        ? endorsers.filter(id => id !== userId)
+        : [...endorsers, userId]
+    );
+  };
 
   return (
     <div className="space-y-5 max-w-5xl">
@@ -310,6 +306,58 @@ export default function UserRolePermissionTab({ currentUser, allUsers }: UserRol
               </span>
             );
           })}
+        </div>
+      </div>
+
+      {/* ── HSEO Report Endorsers ── */}
+      <div className="bg-slate-800/20 border border-slate-700/30 rounded-lg overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-slate-700/30 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-3.5 w-3.5 text-purple-300" />
+            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">HSEO Report Endorsers</span>
+          </div>
+          <span className="text-[10px] text-slate-600 font-mono">{endorsers.length} designated</span>
+        </div>
+        <div className="px-4 py-3 space-y-2">
+          <p className="text-[10px] text-slate-500">
+            Endorsers review inspection reports, comment, request revisions and approve reports before they can be issued.
+            Only members of the <span className="text-slate-300 font-medium">HSEO</span> department are eligible.
+          </p>
+          {endorserCandidates.map(u => {
+            const isEndorser = endorsers.includes(u.id);
+            return (
+              <div key={u.id} className="flex items-center justify-between gap-3 bg-slate-800/30 border border-slate-700/20 rounded-lg px-3 py-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[8px] font-bold shrink-0 ${u.avatarColor}`}>
+                    {u.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-xs text-slate-200 block truncate">{u.name}</span>
+                    <span className="text-[9px] text-slate-500 block">
+                      <span className="text-emerald-400/80 font-semibold">HSEO</span>
+                      <span className="text-slate-600"> · </span>
+                      {ROLE_DISPLAY[u.role]?.label || u.role}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => toggleEndorser(u.id)}
+                  disabled={!isSuperuser}
+                  className={`px-2.5 py-1 rounded text-[9px] font-bold border transition shrink-0 ${
+                    isEndorser
+                      ? 'bg-purple-600/20 text-purple-200 border-purple-500/40'
+                      : 'bg-slate-900/40 text-slate-500 border-slate-700 hover:text-slate-300'
+                  } ${!isSuperuser ? 'cursor-not-allowed opacity-60' : ''}`}>
+                  {isEndorser ? 'Endorser' : 'Designate'}
+                </button>
+              </div>
+            );
+          })}
+          {!isSuperuser && (
+            <p className="text-[10px] text-slate-500 flex items-center gap-1.5">
+              <Lock className="h-3 w-3" /> Only Superusers can change the endorser list.
+            </p>
+          )}
         </div>
       </div>
 
@@ -454,7 +502,6 @@ export default function UserRolePermissionTab({ currentUser, allUsers }: UserRol
                 <th className="text-center px-3 py-2.5 text-slate-500 font-medium whitespace-nowrap">Locations</th>
                 <th className="text-center px-3 py-2.5 text-slate-500 font-medium whitespace-nowrap">Departments</th>
                 <th className="text-center px-3 py-2.5 text-slate-500 font-medium whitespace-nowrap">Field Team</th>
-                <th className="text-center px-3 py-2.5 text-slate-500 font-medium whitespace-nowrap">Booking</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/30">
@@ -498,10 +545,6 @@ export default function UserRolePermissionTab({ currentUser, allUsers }: UserRol
                   { key: 'canDeleteFtm', label: 'Delete' },
                 ]);
 
-                const bookingActions = actions([
-                  { key: 'canBookInspection', label: 'Book' },
-                ]);
-                
                 return (
                   <tr key={role} className={isCurrentRole ? 'bg-slate-800/10' : ''}>
                     <td className="px-3 py-2.5">
@@ -528,9 +571,6 @@ export default function UserRolePermissionTab({ currentUser, allUsers }: UserRol
                     </td>
                     <td className="px-3 py-2.5 text-center">
                       <span className={`text-[10px] ${ftmActions === '—' ? 'text-slate-600' : 'text-slate-300'}`}>{ftmActions}</span>
-                    </td>
-                    <td className="px-3 py-2.5 text-center">
-                      <span className={`text-[10px] ${bookingActions === '—' ? 'text-slate-600' : 'text-slate-300'}`}>{bookingActions}</span>
                     </td>
                   </tr>
                 );

@@ -90,7 +90,7 @@ export function DashboardTab({ S, allSP, allPM, dashPeriod, setDashPeriod, dashM
           { n: stats.total, l: 'Total Samples', c: 'text-cyan-400' },
           { n: stats.passed, l: 'Passed', c: 'text-emerald-400' },
           { n: stats.failed, l: 'Failed', c: 'text-rose-400' },
-          { n: stats.retested, l: 'Re-tested', c: 'text-amber-400' },
+          { n: stats.retested, l: 'Re-tested', c: 'text-orange-400' },
           { n: stats.points, l: 'Sampling Points', c: 'text-slate-200' }
         ].map((s, i) => (
           <div key={i} className="bg-slate-900 border border-slate-800 rounded-xl p-4 text-center">
@@ -127,7 +127,7 @@ export function DashboardTab({ S, allSP, allPM, dashPeriod, setDashPeriod, dashM
                     <td className="px-3 py-2 text-slate-400">{r.rpt || ''}</td>
                     <td className="px-3 py-2 text-slate-400">{r.sType || ''}</td>
                     <td className="px-3 py-2">
-                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${op === 'Pass' ? 'bg-emerald-950/50 text-emerald-400' : op === 'Fail' ? 'bg-rose-950/50 text-rose-400' : 'bg-amber-950/50 text-amber-400'}`}>{op}</span>
+                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${op === 'Pass' ? 'bg-emerald-950/50 text-emerald-400' : op === 'Fail' ? 'bg-rose-950/50 text-rose-400' : 'bg-amber-950/50 text-orange-400'}`}>{op}</span>
                       <span className="ml-1 text-[10px] text-slate-500">{Object.keys(r.vals || {}).length}p</span>
                     </td>
                   </tr>
@@ -184,7 +184,7 @@ export function ScheduleTab({ S, allSP, activeSP, calcSchedule, schedMode, setSc
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { n: sched.overdue.length, l: 'Overdue', c: 'text-rose-400' },
-          { n: sched.thisMonth.length, l: 'This Month', c: 'text-amber-400' },
+          { n: sched.thisMonth.length, l: 'This Month', c: 'text-orange-400' },
           { n: sched.nextMonth.length, l: 'Next Month', c: 'text-cyan-400' },
           { n: sched.future.length, l: 'Future', c: 'text-emerald-400' }
         ].map((s, i) => (
@@ -228,7 +228,7 @@ export function ScheduleTab({ S, allSP, activeSP, calcSchedule, schedMode, setSc
               ) : items.map((item: any, idx: number) => {
                 const s = spById(item.spId);
                 const days = item.due ? Math.ceil((item.due.getTime() - Date.now()) / 86400000) : null;
-                const badge = item.status === 'overdue' ? 'bg-rose-950/50 text-rose-400' : item.status === 'this' ? 'bg-amber-950/50 text-amber-400' : item.status === 'next' ? 'bg-cyan-950/50 text-cyan-400' : 'bg-emerald-950/50 text-emerald-400';
+                const badge = item.status === 'overdue' ? 'bg-rose-950/50 text-rose-400' : item.status === 'this' ? 'bg-amber-950/50 text-orange-400' : item.status === 'next' ? 'bg-cyan-950/50 text-cyan-400' : 'bg-emerald-950/50 text-emerald-400';
                 return (
                   <tr key={idx} className="hover:bg-slate-800/20">
                     <td className="px-3 py-2"><span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${badge}`}>{item.status === 'overdue' ? 'OVERDUE' : item.status === 'this' ? 'DUE' : item.status === 'next' ? 'UPCOMING' : 'FUTURE'}</span></td>
@@ -238,7 +238,7 @@ export function ScheduleTab({ S, allSP, activeSP, calcSchedule, schedMode, setSc
                     <td className="px-3 py-2 text-slate-300">{freqName(getFreq(item.spId))}</td>
                     <td className="px-3 py-2 font-mono text-slate-400">{item.lastDate ? fmtD(item.lastDate) : <span className="text-rose-400">Never</span>}</td>
                     <td className="px-3 py-2 font-mono text-slate-300">{item.due ? fmtD(item.due.toISOString().slice(0, 10)) : '—'}</td>
-                    <td className="px-3 py-2">{days === null ? '—' : days < 0 ? <span className="text-rose-400 font-bold">{Math.abs(days)}d overdue</span> : days === 0 ? <span className="text-amber-400 font-bold">Today</span> : <span className="text-slate-300">{days}d</span>}</td>
+                    <td className="px-3 py-2">{days === null ? '—' : days < 0 ? <span className="text-rose-400 font-bold">{Math.abs(days)}d overdue</span> : days === 0 ? <span className="text-orange-400 font-bold">Today</span> : <span className="text-slate-300">{days}d</span>}</td>
                   </tr>
                 );
               })}
@@ -501,7 +501,7 @@ export function RecordsTab({ S, recSearch, setRecSearch, recFwt, setRecFwt, recF
                   <td className="px-3 py-2 text-slate-400">{r.rpt || ''}</td>
                   <td className="px-3 py-2 text-slate-400">{r.status || ''}</td>
                   <td className="px-3 py-2">
-                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${op === 'Pass' ? 'bg-emerald-950/50 text-emerald-400' : op === 'Fail' ? 'bg-rose-950/50 text-rose-400' : 'bg-amber-950/50 text-amber-400'}`}>{op}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${op === 'Pass' ? 'bg-emerald-950/50 text-emerald-400' : op === 'Fail' ? 'bg-rose-950/50 text-rose-400' : 'bg-amber-950/50 text-orange-400'}`}>{op}</span>
                     <span className="ml-1 text-[10px] text-slate-500">{Object.keys(r.vals || {}).length}p</span>
                   </td>
                   <td className="px-3 py-2"><button onClick={() => setDetRec(r)} className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px] font-semibold transition">View</button></td>
@@ -605,7 +605,7 @@ export function LocationsTab({ S, allSP, locSearch, setLocSearch, locFwt, setLoc
             <label className="text-[11px] text-slate-400 flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={locShowInactive} onChange={e => setLocShowInactive(e.target.checked)} className="accent-cyan-500 w-3 h-3" />Show inactive</label>
           </div>
           <div className="mt-2 text-[10px] text-slate-500 flex flex-wrap gap-3">
-            <span><span className="text-emerald-400">●</span> Active</span><span><span className="text-rose-400">●</span> Out of Order</span><span><span className="text-amber-400">●</span> Renovating</span><span><span className="text-slate-500">●</span> Inactive</span>
+            <span><span className="text-emerald-400">●</span> Active</span><span><span className="text-rose-400">●</span> Out of Order</span><span><span className="text-orange-400">●</span> Renovating</span><span><span className="text-slate-500">●</span> Inactive</span>
           </div>
         </div>
         <div className="overflow-x-auto max-h-[520px]">
@@ -620,7 +620,7 @@ export function LocationsTab({ S, allSP, locSearch, setLocSearch, locFwt, setLoc
                 const st = getSt(s.id); const freq = getFreq(s.id); const loc = S.locs.find((l: SPItem) => l.id === s.id);
                 const isUser = !!loc; const sampleMonths = loc?.sampleMonths || []; const isOneOff = !!loc?.oneOff;
                 const rowCls = st === 'outoforder' ? 'bg-rose-950/20' : st === 'renovating' ? 'bg-amber-950/20' : st === 'inactive' ? 'opacity-50' : '';
-                const monthsDisplay = isOneOff ? <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-950/50 text-amber-400">One-off</span> : (sampleMonths.length > 0 ? sampleMonths.map(m => MONTH_NAMES[m - 1]).join(', ') : <span className="text-slate-500">All months</span>);
+                const monthsDisplay = isOneOff ? <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-950/50 text-orange-400">One-off</span> : (sampleMonths.length > 0 ? sampleMonths.map(m => MONTH_NAMES[m - 1]).join(', ') : <span className="text-slate-500">All months</span>);
                 return (
                   <tr key={s.id} className={`${rowCls} hover:bg-slate-800/20`}>
                     <td className="px-3 py-2 font-mono text-slate-400">{s.id}</td>
@@ -630,7 +630,7 @@ export function LocationsTab({ S, allSP, locSearch, setLocSearch, locFwt, setLoc
                     <td className="px-3 py-2 text-cyan-400">{wtName(s.wt)}</td>
                     <td className="px-3 py-2">{isOneOff ? <span className="text-slate-500 text-[11px]">Nil (one-off)</span> : <select value={freq} onChange={e => setFreq(s.id, e.target.value)} className="bg-slate-950 border border-slate-800 text-slate-200 text-[11px] rounded px-1.5 py-1"><option value="">Default</option>{Object.entries(FREQ_OPTS).map(([k, v]) => <option key={k} value={k}>{v.n}</option>)}</select>}</td>
                     <td className="px-3 py-2 text-[11px] text-slate-300">{monthsDisplay}</td>
-                    <td className="px-3 py-2"><select value={st} onChange={e => setSt(s.id, e.target.value)} className={`bg-slate-950 border border-slate-800 text-[11px] rounded px-1.5 py-1 ${st === 'active' ? 'text-emerald-400' : st === 'outoforder' ? 'text-rose-400' : st === 'renovating' ? 'text-amber-400' : 'text-slate-400'}`}>{Object.entries(ST_OPTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+                    <td className="px-3 py-2"><select value={st} onChange={e => setSt(s.id, e.target.value)} className={`bg-slate-950 border border-slate-800 text-[11px] rounded px-1.5 py-1 ${st === 'active' ? 'text-emerald-400' : st === 'outoforder' ? 'text-rose-400' : st === 'renovating' ? 'text-orange-400' : 'text-slate-400'}`}>{Object.entries(ST_OPTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
                     <td className="px-3 py-2"><div className="flex gap-1"><button onClick={() => startEditLoc(s.id)} className="p-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded transition" title="Edit"><Edit className="h-3 w-3" /></button>{isUser && <button onClick={() => delLoc(s.id)} className="p-1 bg-slate-800 hover:bg-rose-900 text-rose-400 rounded transition" title="Delete"><Trash2 className="h-3 w-3" /></button>}</div></td>
                   </tr>
                 );
@@ -760,7 +760,7 @@ export function ParametersTab({ S, allPM, paramSearch, setParamSearch, paramFcat
                 const isCustom = S.customParams.some((cp: ParamDef) => cp.id === p.id);
                 const refDisplay = getLim('DRINKING', p.id) || (p.ref || '—');
                 const vtDisplay = p.f === 'i' ? 'Integer' : p.f === 'dn' ? 'Detected/Not' : 'Decimal';
-                const wtLimits = Object.keys(WT).map(wt => { const lim = getLim(wt, p.id); if (!lim) return null; const isCustomLim = S.customLims[wt] && S.customLims[wt][p.id] !== undefined; return <span key={wt} className={`inline-block text-[9px] px-1.5 py-0.5 rounded m-0.5 ${isCustomLim ? 'bg-amber-950/60 text-amber-300' : 'bg-cyan-950/50 text-cyan-300'}`}>{WT[wt].n}: {lim}{isCustomLim ? ' *' : ''}</span>; }).filter(Boolean);
+                const wtLimits = Object.keys(WT).map(wt => { const lim = getLim(wt, p.id); if (!lim) return null; const isCustomLim = S.customLims[wt] && S.customLims[wt][p.id] !== undefined; return <span key={wt} className={`inline-block text-[9px] px-1.5 py-0.5 rounded m-0.5 ${isCustomLim ? 'bg-amber-950/60 text-orange-300' : 'bg-cyan-950/50 text-cyan-300'}`}>{WT[wt].n}: {lim}{isCustomLim ? ' *' : ''}</span>; }).filter(Boolean);
                 return (
                   <tr key={p.id} className="hover:bg-slate-800/20">
                     <td className="px-3 py-2 font-mono text-slate-400">{p.id}</td>
@@ -915,7 +915,7 @@ export function DetailModal({ rec, allPM, spById, wtName, getLim, chkPass, overa
             <Field label="Sampling Type">{rec.sType || '—'}</Field>
             <Field label="Report Number">{rec.rpt || '—'}</Field>
             <Field label="Status">{rec.status || '—'}</Field>
-            <Field label="Overall Result"><span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${op === 'Pass' ? 'bg-emerald-950/50 text-emerald-400' : op === 'Fail' ? 'bg-rose-950/50 text-rose-400' : 'bg-amber-950/50 text-amber-400'}`}>{op}</span></Field>
+            <Field label="Overall Result"><span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${op === 'Pass' ? 'bg-emerald-950/50 text-emerald-400' : op === 'Fail' ? 'bg-rose-950/50 text-rose-400' : 'bg-amber-950/50 text-orange-400'}`}>{op}</span></Field>
             {rec.created && <Field label="Created">{editable ? <span className="text-emerald-400">Editable (24h window)</span> : <span className="text-rose-400">Edit expired</span>}</Field>}
           </div>
           {rec.reportFile && (

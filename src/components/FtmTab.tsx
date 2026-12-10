@@ -12,7 +12,7 @@ interface FtmTabProps {
 
 const FOCAL_POINTS = [
   { id: 'Inspection', icon: ClipboardCheck, color: 'text-indigo-400 border-indigo-500/30 bg-indigo-950/30' },
-  { id: 'Radiation', icon: Radio, color: 'text-amber-300 border-amber-500/30 bg-amber-950/30' },
+  { id: 'Radiation', icon: Radio, color: 'text-orange-300 border-amber-500/30 bg-amber-950/30' },
   { id: 'Laser', icon: Zap, color: 'text-purple-300 border-purple-500/30 bg-purple-950/30' },
   { id: 'Hot Work Permits', icon: Flame, color: 'text-orange-300 border-orange-500/30 bg-orange-950/30' },
   { id: 'Confined Space Entry', icon: Lock, color: 'text-sky-300 border-sky-500/30 bg-sky-950/30' },
@@ -83,8 +83,8 @@ export default function FtmTab({ currentUser, persons, departments, onUpdatePers
       {/* Read-only notice for non-authorized users */}
       {!canEdit && (
         <div className="flex items-center gap-2 mb-4 px-4 py-2.5 bg-amber-950/20 border border-amber-700/20 rounded-lg">
-          <Eye className="h-4 w-4 text-amber-400 shrink-0" />
-          <p className="text-xs text-amber-300 font-medium">View-only mode — only Superusers can modify field team assignments.</p>
+          <Eye className="h-4 w-4 text-orange-400 shrink-0" />
+          <p className="text-xs text-orange-300 font-medium">View-only mode — only Superusers can modify field team assignments.</p>
         </div>
       )}
 

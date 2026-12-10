@@ -14,8 +14,8 @@ export interface IrpPerson {
 export const SEED_LOCATIONS: IrpLocation[] = [
   { id: 'loc1', building: 'LSK', roomNumber: '105', spaceID: 'LSK105', department: 'Physics' },
   { id: 'loc2', building: 'LSK', roomNumber: 'G023', spaceID: 'LSKG023', department: 'Physics' },
-  { id: 'loc3', building: 'UST', roomNumber: '302', spaceID: 'UST302', department: 'Chemistry' },
-  { id: 'loc4', building: 'UST', roomNumber: '415', spaceID: 'UST415', department: 'Chemistry' },
+  { id: 'loc3', building: 'UST', roomNumber: '302', spaceID: 'UST302', department: 'CHEM' },
+  { id: 'loc4', building: 'UST', roomNumber: '415', spaceID: 'UST415', department: 'CHEM' },
   { id: 'loc5', building: 'CYT', roomNumber: '201', spaceID: 'CYT201', department: 'Biology' },
   { id: 'loc6', building: 'CYT', roomNumber: 'B18', spaceID: 'CYTB18', department: 'Biology' },
   { id: 'loc7', building: 'MTR', roomNumber: '012', spaceID: 'MTR012', department: 'Materials' },
@@ -26,15 +26,15 @@ export const SEED_LOCATIONS: IrpLocation[] = [
 
 export const SEED_PERSONS: IrpPerson[] = [
   { id: 'p1', name: 'Dr. Elena Rostova', title: 'Professor', role: 'PI', department: 'Physics' },
-  { id: 'p2', name: 'Dr. Wei Zhang', title: 'Associate Professor', role: 'PI', department: 'Chemistry' },
+  { id: 'p2', name: 'Dr. Wei Zhang', title: 'Associate Professor', role: 'PI', department: 'CHEM' },
   { id: 'p3', name: 'Dr. Mary Osei', title: 'Assistant Professor', role: 'PI', department: 'Biology' },
   { id: 'p4', name: 'Dr. Karl Berg', title: 'Professor', role: 'PI', department: 'Materials' },
   { id: 'p5', name: 'Dr. Lucia Ferrer', title: 'Associate Professor', role: 'PI', department: 'Nuclear Medicine' },
   { id: 'p6', name: 'James Ho', title: 'Lab Manager', role: 'Staff', department: 'Physics' },
-  { id: 'p7', name: 'Sarah Lim', title: 'Research Assistant', role: 'Staff', department: 'Chemistry' },
+  { id: 'p7', name: 'Sarah Lim', title: 'Research Assistant', role: 'Staff', department: 'CHEM' },
   { id: 'p8', name: 'David Park', title: 'Technician', role: 'Staff', department: 'Biology' },
   { id: 'p9', name: 'Alice Wong', title: 'PhD Student', role: 'Student', department: 'Physics' },
-  { id: 'p10', name: 'Brian Tan', title: 'PhD Student', role: 'Student', department: 'Chemistry' },
+  { id: 'p10', name: 'Brian Tan', title: 'PhD Student', role: 'Student', department: 'CHEM' },
   { id: 'p11', name: 'Chloe Ng', title: 'MPhil Student', role: 'Student', department: 'Biology' },
   { id: 'p12', name: 'Ethan Lee', title: 'PhD Student', role: 'Student', department: 'Materials' },
   { id: 'p13', name: 'Marcus Chen', title: 'Radiation Safety Officer', role: 'Officer', department: 'HSEO' },
@@ -49,9 +49,9 @@ export const SEED_SOURCES: RadiationSource[] = [
   { id: 'rad16', category: 'sealed', sourceName: 'Na-22 PET Calibration Source', isotope: 'Na-22', activity: '3.7 MBq', location: 'MEDG05', spaceID: 'MEDG05', lastLeakTest: '2026-06-05', nextLeakTest: '2027-06-05', status: 'safe', custodian: 'Dr. Lucia Ferrer', lastInventoryCheckDate: '2026-06-05', activityReference: '3.7 MBq', referenceDate: '2026-01-15', checkHistory: ['2026-06-05 — Verified by Marcus Chen'], department: 'Nuclear Medicine', licenceNumber: 'IR-2025-0310', licenceFile: 'licence_IR-2025-0310.pdf', licenceExpiryDate: '2027-08-01', licenceHistory: [{ id: 'lh10', licenceNumber: 'IR-2025-0310', changedDate: '2025-08-01', changedBy: 'Marcus Chen', fileName: 'licence_IR-2025-0310.pdf', notes: 'Site licence — covers Na-22 and Ge-68 sources at MEDG05' }] },
   { id: 'rad17', category: 'sealed', sourceName: 'Ge-68/Ga-68 Transmission Line Source', isotope: 'Ge-68', activity: '200 MBq', location: 'MEDG05', spaceID: 'MEDG05', lastLeakTest: '2026-05-20', nextLeakTest: '2027-05-20', status: 'safe', custodian: 'Dr. Lucia Ferrer', lastInventoryCheckDate: '2026-05-20', activityReference: '200 MBq', referenceDate: '2026-03-01', checkHistory: ['2026-05-20 — Verified by Marcus Chen'], department: 'Nuclear Medicine', licenceNumber: 'IR-2025-0310', licenceFile: 'licence_IR-2025-0310.pdf', licenceExpiryDate: '2027-08-01', licenceHistory: [{ id: 'lh11', licenceNumber: 'IR-2025-0310', changedDate: '2025-08-01', changedBy: 'Marcus Chen', fileName: 'licence_IR-2025-0310.pdf', notes: 'Site licence — covers Na-22 and Ge-68 sources at MEDG05' }] },
   { id: 'rad5', category: 'unsealed', sourceName: 'H-3 Thymidine Stock', isotope: 'H-3', activity: '1.85 GBq', location: 'CYT201', spaceID: 'CYT201', status: 'safe', custodian: 'Dr. Mary Osei', department: 'Biology', acquiredDate: '2026-07-02', purchasedBy: 'Dr. Mary Osei', vendorName: 'PerkinElmer', volume: '5 mL', usageLog: [{ id: 'ul1', date: '2026-07-18', volume: '0.5 mL', activityUCi: 5000, by: 'David Park', notes: 'Cell-proliferation assay batch 3' }] },
-  { id: 'rad6', category: 'unsealed', sourceName: 'C-14 Glucose Tracer', isotope: 'C-14', activity: '370 MBq', location: 'UST302', spaceID: 'UST302', status: 'safe', custodian: 'Dr. Wei Zhang', department: 'Chemistry', acquiredDate: '2026-04-18', purchasedBy: 'Dr. Wei Zhang', vendorName: 'American Radiolabeled Chemicals', volume: '2 mL', usageLog: [{ id: 'ul2', date: '2026-05-22', volume: '0.3 mL', activityUCi: 1500, by: 'Sarah Lim', notes: 'Glucose metabolic tracing' }, { id: 'ul3', date: '2026-07-29', volume: '0.2 mL', activityUCi: 1000, by: 'Brian Tan', notes: 'Tracer validation run' }] },
+  { id: 'rad6', category: 'unsealed', sourceName: 'C-14 Glucose Tracer', isotope: 'C-14', activity: '370 MBq', location: 'UST302', spaceID: 'UST302', status: 'safe', custodian: 'Dr. Wei Zhang', department: 'CHEM', acquiredDate: '2026-04-18', purchasedBy: 'Dr. Wei Zhang', vendorName: 'American Radiolabeled Chemicals', volume: '2 mL', usageLog: [{ id: 'ul2', date: '2026-05-22', volume: '0.3 mL', activityUCi: 1500, by: 'Sarah Lim', notes: 'Glucose metabolic tracing' }, { id: 'ul3', date: '2026-07-29', volume: '0.2 mL', activityUCi: 1000, by: 'Brian Tan', notes: 'Tracer validation run' }] },
   { id: 'rad7', category: 'unsealed', sourceName: 'P-32 ATP Labeling Kit', isotope: 'P-32', activity: '370 MBq', location: 'CYTB18', spaceID: 'CYTB18', status: 'alert', custodian: 'Dr. Mary Osei', department: 'Biology', acquiredDate: '2026-07-21', purchasedBy: 'Dr. Mary Osei', vendorName: 'PerkinElmer', volume: '1 mL', usageLog: [] },
-  { id: 'rad8', category: 'unsealed', sourceName: 'S-35 Methionine', isotope: 'S-35', activity: '740 MBq', location: 'UST415', spaceID: 'UST415', status: 'safe', custodian: 'Dr. Wei Zhang', department: 'Chemistry', acquiredDate: '2026-05-06', purchasedBy: 'Dr. Wei Zhang', vendorName: 'Hartmann Analytic', volume: '2.5 mL', usageLog: [{ id: 'ul4', date: '2026-06-10', volume: '0.4 mL', activityUCi: 3200, by: 'Sarah Lim', notes: 'Methionine pulse-labeling' }] },
+  { id: 'rad8', category: 'unsealed', sourceName: 'S-35 Methionine', isotope: 'S-35', activity: '740 MBq', location: 'UST415', spaceID: 'UST415', status: 'safe', custodian: 'Dr. Wei Zhang', department: 'CHEM', acquiredDate: '2026-05-06', purchasedBy: 'Dr. Wei Zhang', vendorName: 'Hartmann Analytic', volume: '2.5 mL', usageLog: [{ id: 'ul4', date: '2026-06-10', volume: '0.4 mL', activityUCi: 3200, by: 'Sarah Lim', notes: 'Methionine pulse-labeling' }] },
   { id: 'rad12', category: 'unsealed', sourceName: 'U-238 Uranyl Nitrate Standard', isotope: 'U-238', activity: '74 kBq', location: 'ENV309', spaceID: 'ENV309', status: 'safe', custodian: 'Dr. Elena Rostova', department: 'Civil Engineering', acquiredDate: '2026-02-11', purchasedBy: 'Dr. Elena Rostova', vendorName: 'Sigma-Aldrich', volume: '10 mL', usageLog: [] },
   { id: 'rad13', category: 'unsealed', sourceName: 'F-18 FDG Production Aliquot', isotope: 'F-18', activity: '2.0 GBq', location: 'MEDG05', spaceID: 'MEDG05', status: 'safe', custodian: 'Dr. Lucia Ferrer', department: 'Nuclear Medicine', acquiredDate: '2026-08-11', purchasedBy: 'Dr. Lucia Ferrer', vendorName: 'HK PET Imaging Centre', volume: '0.8 mL', usageLog: [] },
   { id: 'rad14', category: 'unsealed', sourceName: 'Ga-68 Chloride Eluate', isotope: 'Ga-68', activity: '1.5 GBq', location: 'MEDG05', spaceID: 'MEDG05', status: 'safe', custodian: 'Dr. Lucia Ferrer', department: 'Nuclear Medicine', acquiredDate: '2026-08-13', purchasedBy: 'Dr. Lucia Ferrer', vendorName: 'HK PET Imaging Centre', volume: '0.5 mL', usageLog: [] },
@@ -65,21 +65,21 @@ export const SEED_DOSES: DoseReading[] = [
   { id: 'dose1', name: 'James Ho', department: 'Physics', month: '2026-06', exposure: 2.4, status: 'caution', remarks: 'Work practice reviewed; additional shielding installed at Cs-137 irradiator.' },
   { id: 'dose2', name: 'David Park', department: 'Biology', month: '2026-03', exposure: 5.2, status: 'critical', remarks: 'Work suspended pending investigation; RSO notified, dosimeter reissued.' },
   { id: 'dose3', name: 'Alice Wong', department: 'Physics', month: '2026-07', exposure: 1.6, status: 'caution', remarks: 'Refresher training on H-3 handling completed; monthly follow-up reading scheduled.' },
-  { id: 'dose4', name: 'Sarah Lim', department: 'Chemistry', month: '2026-06', exposure: 1.6, status: 'caution', remarks: 'Glove change frequency increased; fume-hood sash height corrected.' }
+  { id: 'dose4', name: 'Sarah Lim', department: 'CHEM', month: '2026-06', exposure: 1.6, status: 'caution', remarks: 'Glove change frequency increased; fume-hood sash height corrected.' }
 ];
 
 export const SEED_DOSE_ROSTER: DoseRosterEntry[] = [
   { id: 'dr1', name: 'Marcus Chen', department: 'HSEO', isotopes: ['Co-60', 'Cs-137', 'Am-241', 'H-3', 'P-32', 'C-14', 'S-35', 'F-18'], tld: true, ring: true, notes: 'RSO — conducts surveys, leak and swipe tests' },
   { id: 'dr2', name: 'Dr. Elena Rostova', department: 'Physics', isotopes: ['Cs-137', 'Am-241', 'U-238'], tld: true, ring: false },
-  { id: 'dr3', name: 'Dr. Wei Zhang', department: 'Chemistry', isotopes: ['C-14', 'P-32', 'S-35'], tld: true, ring: true },
+  { id: 'dr3', name: 'Dr. Wei Zhang', department: 'CHEM', isotopes: ['C-14', 'P-32', 'S-35'], tld: true, ring: true },
   { id: 'dr4', name: 'Dr. Mary Osei', department: 'Biology', isotopes: ['H-3', 'P-32', 'S-35'], tld: true, ring: true },
   { id: 'dr5', name: 'Dr. Karl Berg', department: 'Materials', isotopes: ['Co-60'], tld: true, ring: false },
   { id: 'dr6', name: 'Dr. Lucia Ferrer', department: 'Nuclear Medicine', isotopes: ['F-18', 'Ga-68', 'C-11'], tld: true, ring: true },
   { id: 'dr7', name: 'James Ho', department: 'Physics', isotopes: ['Cs-137', 'Co-60'], tld: true, ring: false },
-  { id: 'dr8', name: 'Sarah Lim', department: 'Chemistry', isotopes: ['C-14', 'S-35'], tld: true, ring: true },
+  { id: 'dr8', name: 'Sarah Lim', department: 'CHEM', isotopes: ['C-14', 'S-35'], tld: true, ring: true },
   { id: 'dr9', name: 'David Park', department: 'Biology', isotopes: ['H-3', 'S-35'], tld: true, ring: true },
   { id: 'dr10', name: 'Alice Wong', department: 'Physics', isotopes: ['Cs-137', 'Am-241'], tld: true, ring: false },
-  { id: 'dr11', name: 'Brian Tan', department: 'Chemistry', isotopes: ['P-32'], tld: true, ring: true },
+  { id: 'dr11', name: 'Brian Tan', department: 'CHEM', isotopes: ['P-32'], tld: true, ring: true },
   { id: 'dr12', name: 'Chloe Ng', department: 'Biology', isotopes: ['H-3'], tld: true, ring: true },
   { id: 'dr13', name: 'Ethan Lee', department: 'Materials', isotopes: ['Co-60'], tld: true, ring: false }
 ];
@@ -141,7 +141,7 @@ export const SEED_RUAS: IrpRua[] = [
     ]
   },
   {
-    id: 'rua2', ruaNo: 'RUA-2025-002', spaceID: 'UST302', type: 'Individual', department: 'Chemistry',
+    id: 'rua2', ruaNo: 'RUA-2025-002', spaceID: 'UST302', type: 'Individual', department: 'CHEM',
     personInCharge: 'Dr. Wei Zhang', expiryDate: '2026-09-05', addedDate: '2025-09-05', renewedDate: '2025-09-05',
     changeHistory: [{ id: 'rh4', date: '2025-09-05', changes: ['Renewed for 1 year — valid until 2026-09-05', 'Authorization created'] }],
     lastSwipeTest: '2026-08-01', nextSwipeTest: '2026-08-31',
@@ -163,13 +163,13 @@ export const SEED_RUAS: IrpRua[] = [
 export const SEED_WASTE: WasteContainer[] = [
   { id: 'w1', tagNo: '260804', wasteClass: 'Beta', form: 'Solid', isotope: 'P-32', activityUCi: 4.5, department: 'Biology', spaceID: 'CYTB18', collectedDate: '2026-08-04', collectedBy: 'Marcus Chen', notes: 'Scintillation vials + pipette tips' },
   { id: 'w2', tagNo: '260804-2', wasteClass: 'Beta', form: 'Liquid', isotope: 'H-3', activityUCi: 12.0, department: 'Physics', spaceID: 'LSK105', collectedDate: '2026-08-04', collectedBy: 'Marcus Chen', notes: 'Aqueous scintillation fluid' },
-  { id: 'w3', tagNo: '260811', wasteClass: 'Beta', form: 'Solid', isotope: 'C-14', activityUCi: 1.8, department: 'Chemistry', spaceID: 'UST302', collectedDate: '2026-08-11', collectedBy: 'Marcus Chen', notes: 'Gloves and absorbent paper' },
+  { id: 'w3', tagNo: '260811', wasteClass: 'Beta', form: 'Solid', isotope: 'C-14', activityUCi: 1.8, department: 'CHEM', spaceID: 'UST302', collectedDate: '2026-08-11', collectedBy: 'Marcus Chen', notes: 'Gloves and absorbent paper' },
   { id: 'w4', tagNo: '260811-2', wasteClass: 'Gamma', form: 'Solid', isotope: 'I-125', activityUCi: 0.9, department: 'Biology', spaceID: 'CYT201', collectedDate: '2026-08-11', collectedBy: 'Marcus Chen', notes: 'Expired stock vials' },
   { id: 'w5', tagNo: '260722', wasteClass: 'Alpha', form: 'Solid', isotope: 'Am-241', activityUCi: 0.05, department: 'Civil Engineering', spaceID: 'ENV309', collectedDate: '2026-07-22', collectedBy: 'Marcus Chen', notes: 'Decommissioned test sources', status: 'disposed', disposedDate: '2026-08-08', disposedBy: 'Marcus Chen', disposalMethod: 'Transfer to licensed disposal contractor', disposalNotes: 'Manifest M-2026-114' },
-  { id: 'w6', tagNo: '260715', wasteClass: 'Beta', form: 'Liquid', isotope: 'S-35', activityUCi: 6.2, department: 'Chemistry', spaceID: 'UST415', collectedDate: '2026-07-15', collectedBy: 'Marcus Chen', notes: 'Buffer waste', status: 'disposed', disposedDate: '2026-07-30', disposedBy: 'Marcus Chen', disposalMethod: 'Decay-in-storage', disposalNotes: 'Moved to decay storage room B02' },
+  { id: 'w6', tagNo: '260715', wasteClass: 'Beta', form: 'Liquid', isotope: 'S-35', activityUCi: 6.2, department: 'CHEM', spaceID: 'UST415', collectedDate: '2026-07-15', collectedBy: 'Marcus Chen', notes: 'Buffer waste', status: 'disposed', disposedDate: '2026-07-30', disposedBy: 'Marcus Chen', disposalMethod: 'Decay-in-storage', disposalNotes: 'Moved to decay storage room B02' },
   { id: 'w7', tagNo: '260812', wasteClass: 'Gamma', form: 'Liquid', isotope: 'Co-60', activityUCi: 0.3, department: 'Nuclear Medicine', spaceID: 'MEDG05', collectedDate: '2026-08-12', collectedBy: 'Marcus Chen', notes: 'Decontamination rinse' },
   { id: 'w8', tagNo: '260814', wasteClass: 'Beta', form: 'Solid', isotope: 'H-3', activityUCi: 8.4, department: 'Biology', spaceID: 'CYT201', collectedDate: '2026-08-14', collectedBy: 'Marcus Chen', notes: 'Contaminated gloves and wipe paper' },
-  { id: 'w9', tagNo: '260814-2', wasteClass: 'Beta', form: 'Solid', isotope: 'H-3', activityUCi: 3.2, department: 'Chemistry', spaceID: 'UST302', collectedDate: '2026-08-14', collectedBy: 'Marcus Chen', notes: 'Used silica columns from labeling run' },
+  { id: 'w9', tagNo: '260814-2', wasteClass: 'Beta', form: 'Solid', isotope: 'H-3', activityUCi: 3.2, department: 'CHEM', spaceID: 'UST302', collectedDate: '2026-08-14', collectedBy: 'Marcus Chen', notes: 'Used silica columns from labeling run' },
   { id: 'w10', tagNo: '260814-3', wasteClass: 'Beta', form: 'Liquid', isotope: 'H-3', activityUCi: 15.6, department: 'Biology', spaceID: 'CYTB18', collectedDate: '2026-08-14', collectedBy: 'Marcus Chen', notes: 'Scintillation cocktail from binding assay' },
   { id: 'w11', tagNo: '260814-4', wasteClass: 'Beta', form: 'Liquid', isotope: 'H-3', activityUCi: 6.8, department: 'Nuclear Medicine', spaceID: 'MEDG05', collectedDate: '2026-08-14', collectedBy: 'Marcus Chen', notes: 'Aqueous rinse waste' }
 ];

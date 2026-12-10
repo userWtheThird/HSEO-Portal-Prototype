@@ -7,6 +7,7 @@ export interface User {
   role: Role;
   avatarColor: string;
   title: string;
+  department?: string; // home department, e.g. "HSEO", "CHEM"
 }
 
 export interface Person {
@@ -22,6 +23,7 @@ export interface Person {
   status?: 'Active' | 'Inactive';
   dso?: 'Yes' | 'No';
   dwa?: 'Yes' | 'No';
+  reportEndorser?: 'Yes' | 'No'; // HSEO Management staff designated to endorse inspection reports
 }
 
 export interface Building {
@@ -75,8 +77,21 @@ export interface Finding {
   actionLevel?: 1 | 2 | 3;
   referredContactId?: string;
   rectificationRecord?: string;
+  rectificationPhotoUrl?: string;
+  rectificationBy?: string;
+  rectificationAt?: string;
   photoUrl?: string;
   followUpActions?: string;
+}
+
+export interface EndorsementComment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorRole: string;
+  text: string;
+  action: 'comment' | 'request_changes' | 'approve';
+  createdAt: string;
 }
 
 export interface Inspection {
@@ -92,34 +107,24 @@ export interface Inspection {
   piId?: string;
   scheduledMonth?: string;
   appointmentDate?: string;
+  appointmentTime?: string;
   ftmId?: string;
   reportIssuedDate?: string;
-  inspectionStatus?: 'scheduled' | 'ready_to_go' | 'drafting_report' | 'supervisor_review' | 'issued' | 'pending_rectification' | 'closed';
+  inspectionStatus?: 'scheduled' | 'drafting_report' | 'report_due' | 'supervisor_review' | 'revision_requested' | 'approved' | 'issued' | 'pending_rectification' | 'rectification_review' | 'closed';
+  draftingStartedAt?: string;
+  endorsementComments?: EndorsementComment[];
+  assignedEndorserId?: string;   // endorser selected by the field team member
+  assignedEndorserName?: string;
+  endorsedBy?: string;
+  endorsedAt?: string;
+  issuedBy?: string;
+  rectificationSubmittedAt?: string;
+  rectificationSubmittedBy?: string;
+  rectificationReviewNote?: string;
+  rectificationReviewedAt?: string;
+  rectificationReviewedBy?: string;
   inspectionType?: 'scheduled' | 'night';
   department?: string;
-}
-
-export interface InspectionBooking {
-  id: string;
-  date: string;
-  time: string;
-  locationIds: string[]; // one or more locations visited in this single time slot
-  bookedBy: string; // person id
-  bookedByName: string;
-  inspectionIds?: string[]; // linked inspection records (one per location)
-}
-
-export interface InspectionWindow {
-  id: string;
-  department: string;
-  title: string; // e.g. "Week of Aug 4–8"
-  startDate: string;
-  endDate: string;
-  timeSlots: string[]; // e.g. ["09:00", "10:00", "14:00", "15:00"]
-  openedBy: string; // FTM name
-  openedById: string;
-  status: 'open' | 'closed';
-  bookings: InspectionBooking[];
 }
 
 export interface LicenceRecord {
